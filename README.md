@@ -13,3 +13,8 @@ A pocket toolbox made for the iPhone (open in Safari → Share → **Add to Home
 - ✨ Tasbih of Lady Fatima counter, moon phase, currency converter (ECB rates)
 
 Plain HTML/CSS/JS, no build step. Hosted free on GitHub Pages.
+
+## Digital visiting cards
+- Personal (LCARS): `card/`
+- Vulkan Spirit News: `card/vsn/`
+Each has a QR code, a save-contact .vcf and a share button. Also shown in the MORE tab.

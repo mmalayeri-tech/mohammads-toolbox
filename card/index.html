@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mohammad Malayeri · Digital Card</title>
+<meta name="description" content="Mohammad Malayeri — Digital Creator, Vienna.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Mohammad Malayeri · Digital Card">
+<meta property="og:description" content="Digital Creator · Wien">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="card.css">
+</head>
+<body class="me">
+<main class="card">
+  <div class="lc-elbow">
+    <div class="lc-seg a"></div><div class="lc-seg b"></div>
+    <div class="lc-title">PERSONNEL FILE · VIENNA</div>
+  </div>
+  <div class="lc-body">
+    <div class="lc-rail">
+      <b class="c-lilac">01</b><b class="c-peach">47</b><b class="c-blue">1701</b><b class="c-tan grow">1210</b>
+    </div>
+    <div class="lc-main">
+      <h1>MOHAMMAD<br>MALAYERI</h1>
+      <p class="role">DIGITAL CREATOR · WIEN</p>
+
+      <a class="pill c-lilac" href="https://www.instagram.com/RealMalayeri/" target="_blank" rel="noopener">INSTAGRAM <small>@REALMALAYERI</small></a>
+      <a class="pill c-blue" href="https://www.facebook.com/realMalayeri" target="_blank" rel="noopener">FACEBOOK <small>REALMALAYERI</small></a>
+      <a class="pill c-red" href="vsn/">VULKAN SPIRIT NEWS <small>CAPTAIN</small></a>
+
+      <div class="qr"><img src="qr.png" alt="QR code for this card" width="150" height="150"></div>
+      <p class="hint">Scan to open this card</p>
+
+      <a class="pill c-orange" href="mohammad-malayeri.vcf" download>SAVE CONTACT <small>VCF</small></a>
+      <button class="pill c-gold" id="share" type="button">SHARE CARD <small>AIRDROP · WHATSAPP</small></button>
+
+      <div class="lc-foot"><span class="c-orange"></span><span class="c-lilac"></span><span class="c-peach"></span></div>
+    </div>
+  </div>
+</main>
+<script>
+document.getElementById('share').onclick = async () => {
+  const data = { title: 'Mohammad Malayeri', text: 'Mohammad Malayeri · Digital Creator · Wien', url: 'https://mmalayeri-tech.github.io/mohammads-toolbox/card/' };
+  try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); alert('Link copied'); } } catch {}
+};
+</script>
+</body>
+</html>

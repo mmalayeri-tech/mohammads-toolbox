@@ -199,3 +199,10 @@ small{display:block;font-size:12px;color:var(--c,var(--lilac));letter-spacing:1.
 .gta-frame{height:min(62vh,560px);border-radius:12px;overflow:hidden;background:#0d0d14;display:grid;place-items:center}
 .gta-frame iframe{width:100%;height:100%;border:0}
 .gta .row{margin-top:10px}
+
+/* digital cards */
+.card-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.card-switch .pill-btn{max-width:none;text-align:center;opacity:.45}
+.card-switch .pill-btn.on{opacity:1}
+.cardwrap{border-radius:18px;overflow:hidden;border:2px solid #222;background:#000}
+.cardwrap iframe{display:block;width:100%;height:780px;border:0}

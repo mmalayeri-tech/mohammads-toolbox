@@ -20,7 +20,7 @@ function show(view) {
   store.set('tab', view);
   window.scrollTo({ top: 0 });
   if (view === 'trek') loadNews();
-  if (view === 'more') loadRates();
+  if (view === 'more') { loadRates(); const f = $('cardFrame'); if (!f.src) f.src = f.dataset.src; }
   if (view === 'prayer') requestAnimationFrame(placeKaaba);
   if (view === 'gta') loadGta();
   if (view === 'wien') startTransit(); else if (typeof stopTransit === 'function' && trTimer) stopTransit();
@@ -610,6 +610,13 @@ function loadGta() {
   f.innerHTML = '<iframe src="https://map.stateofleonida.net/en/" title="GTA VI map of Leonida" allow="fullscreen" referrerpolicy="no-referrer"></iframe>';
 }
 $('gtaLoad').onclick = loadGta;
+
+/* ---------------- digital cards ---------------- */
+$('cardSwitch').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('cardSwitch').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  $('cardFrame').src = b.dataset.card; $('cardOpen').href = b.dataset.card;
+});
 
 /* ---------------- boot ---------------- */
 const startTab = location.hash.slice(1) || store.get('tab', 'time');

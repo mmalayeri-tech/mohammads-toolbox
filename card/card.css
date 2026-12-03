@@ -1,0 +1,54 @@
+/* Digital visiting cards — shared styles */
+:root{--orange:#ff9900;--peach:#ff9966;--lilac:#cc99cc;--blue:#99ccff;--red:#cc6666;--tan:#ffcc99;--gold:#ffaa00;
+  --lc:"Antonio","Arial Narrow",sans-serif;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#000;min-height:100%}
+body{display:flex;justify-content:center;padding:calc(var(--safe-t) + 14px) 12px calc(var(--safe-b) + 14px);-webkit-font-smoothing:antialiased}
+.card{width:100%;max-width:420px}
+a,button{font:inherit;cursor:pointer;text-decoration:none}
+.qr{background:#000;display:flex;justify-content:center;margin:14px 0 6px}
+.qr img{width:150px;height:150px;image-rendering:pixelated;border-radius:8px}
+.hint{text-align:center;font:12px -apple-system,system-ui,sans-serif;color:#8c8c99;margin:4px 0 12px}
+
+/* ---------- personal: LCARS ---------- */
+.me{font-family:var(--lc);color:var(--tan)}
+.c-orange{--c:var(--orange)}.c-peach{--c:var(--peach)}.c-lilac{--c:var(--lilac)}.c-blue{--c:var(--blue)}.c-red{--c:var(--red)}.c-gold{--c:var(--gold)}.c-tan{--c:var(--tan)}
+.lc-elbow{position:relative;height:92px;background:var(--orange);border-radius:40px 0 0 0}
+.lc-elbow::after{content:"";position:absolute;left:38px;top:14px;right:0;bottom:0;background:#000;border-top-left-radius:22px}
+.lc-seg{position:absolute;top:0;height:14px;z-index:1;border-left:5px solid #000}
+.lc-seg.a{right:0;width:18%;background:var(--lilac)}.lc-seg.b{right:18%;width:10%;background:var(--blue)}
+.lc-title{position:absolute;z-index:2;right:0;top:22px;left:52px;text-align:right;color:var(--lilac);font-size:14px;letter-spacing:2px}
+.lc-body{display:grid;grid-template-columns:38px 1fr;gap:10px;margin-top:4px}
+.lc-rail{display:flex;flex-direction:column;gap:4px}
+.lc-rail b{background:var(--c);height:70px;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 4px 3px;color:#000;font-size:12px}
+.lc-rail b.grow{flex:1;border-radius:0 0 0 20px}
+.lc-main{padding-top:4px;min-width:0}
+.me h1{margin:0;font-size:52px;line-height:.95;color:var(--orange);font-weight:700;letter-spacing:1px}
+.me .role{margin:8px 0 14px;font-size:17px;color:var(--lilac);letter-spacing:2px}
+.pill{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-radius:999px;background:var(--c);color:#000;padding:11px 18px;margin:0 0 7px;font-size:17px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase}
+.pill small{font-size:12px;opacity:.7;letter-spacing:1px}
+.pill:active{filter:brightness(1.25)}
+.lc-foot{display:flex;gap:4px;margin-top:6px}
+.lc-foot span{height:16px;background:var(--c)}
+.lc-foot span:first-child{flex:3;border-radius:8px 0 0 8px}.lc-foot span:nth-child(2){flex:1}.lc-foot span:last-child{flex:1;border-radius:0 8px 8px 0}
+
+/* ---------- Vulkan Spirit News ---------- */
+.vsn{font-family:-apple-system,"SF Pro Display",system-ui,sans-serif;color:#e9ecf5;
+  background:radial-gradient(120% 70% at 50% 0%,#141a2e 0%,#05060b 60%) fixed}
+.vs{text-align:center}
+.vs .logo{width:min(70vw,250px);aspect-ratio:1;object-fit:cover;border-radius:28px;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 18px 50px rgba(0,0,0,.7),0 0 60px rgba(80,130,255,.18)}
+.vs h1{margin:18px 0 0;font-size:32px;font-weight:800;letter-spacing:-.3px;
+  background:linear-gradient(180deg,#ffffff 0%,#c9cfdc 55%,#8e96a8 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.vs .role{margin:6px 0 0;font-size:17px;font-weight:700;color:#ff8a2a;letter-spacing:.4px}
+.vs .org{display:inline-block;margin:10px 0 18px;padding:5px 14px;border-radius:8px;font-size:13px;font-weight:800;letter-spacing:2.5px;color:#fff;
+  background:linear-gradient(180deg,#e0353b,#a3141b);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 0 18px rgba(90,140,255,.35)}
+.vbtn{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 18px;margin:0 0 9px;border-radius:16px;border:1px solid rgba(255,255,255,.12);
+  background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));color:#f1f3f9;font-size:16px;font-weight:600}
+.vbtn span{color:#9aa3b8;font-weight:500;font-size:14px}
+.vbtn.primary{background:linear-gradient(180deg,#ff9a3c,#e8651a);border-color:transparent;color:#1a0b00}
+.vbtn.primary span{color:#3a1a00}
+.vbtn.red{background:linear-gradient(180deg,#e0353b,#a3141b);border-color:transparent;color:#fff}
+.vbtn.red span{color:#ffd6d6}
+.vbtn:active{transform:scale(.985)}
+.vs .qr{background:transparent}
+.vs .qr img{border-radius:14px;box-shadow:0 0 0 1px rgba(255,255,255,.1)}

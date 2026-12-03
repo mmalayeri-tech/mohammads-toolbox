@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mohammad Malayeri · Vulkan Spirit News</title>
+<meta name="description" content="Mohammad Malayeri — Captain · Chefredakteur, Vulkan Spirit News.">
+<meta name="theme-color" content="#05060b">
+<meta property="og:title" content="Mohammad Malayeri · Vulkan Spirit News">
+<meta property="og:description" content="Captain · Chefredakteur">
+<meta property="og:image" content="https://mmalayeri-tech.github.io/mohammads-toolbox/card/vsn/logo.jpg">
+<link rel="icon" href="logo.jpg" type="image/jpeg">
+<link rel="apple-touch-icon" href="logo.jpg">
+<link rel="stylesheet" href="../card.css">
+</head>
+<body class="vsn">
+<main class="card vs">
+  <img class="logo" src="logo.jpg" alt="Vulkan Spirit News" width="250" height="250">
+  <h1>Mohammad Malayeri</h1>
+  <p class="role">Captain · Chefredakteur</p>
+  <div class="org">VULKAN SPIRIT NEWS</div>
+
+  <a class="vbtn" href="https://vulkanspiritnews.substack.com" target="_blank" rel="noopener">Website <span>vulkanspiritnews.substack.com</span></a>
+  <a class="vbtn" href="https://vulkanspiritnews.substack.com/podcast" target="_blank" rel="noopener">Podcast <span>Anhören</span></a>
+  <a class="vbtn" href="https://www.instagram.com/vulkanspirit/" target="_blank" rel="noopener">Instagram <span>@vulkanspirit</span></a>
+  <a class="vbtn red" href="https://vulkanspiritnews.substack.com/subscribe" target="_blank" rel="noopener">Newsletter abonnieren <span>gratis</span></a>
+
+  <div class="qr"><img src="qr.png" alt="QR-Code zu dieser Karte" width="150" height="150"></div>
+  <p class="hint">Scannen, um diese Karte zu öffnen</p>
+
+  <a class="vbtn primary" href="mohammad-malayeri-vsn.vcf" download>Kontakt speichern <span>VCF</span></a>
+  <button class="vbtn" id="share" type="button">Karte teilen <span>AirDrop · WhatsApp</span></button>
+</main>
+<script>
+document.getElementById('share').onclick = async () => {
+  const data = { title: 'Mohammad Malayeri · Vulkan Spirit News', text: 'Mohammad Malayeri — Captain · Chefredakteur, Vulkan Spirit News', url: 'https://mmalayeri-tech.github.io/mohammads-toolbox/card/vsn/' };
+  try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); alert('Link kopiert'); } } catch {}
+};
+</script>
+</body>
+</html>
