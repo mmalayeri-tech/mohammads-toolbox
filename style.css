@@ -164,7 +164,7 @@ small{display:block;font-size:12px;color:var(--c,var(--lilac));letter-spacing:1.
 .conv-out{font-size:30px;color:var(--peach);margin-top:10px;font-variant-numeric:tabular-nums}
 
 /* bottom tabs */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#000;display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:6px 8px calc(8px + var(--safe-b))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#000;display:grid;grid-template-columns:repeat(6,1fr);gap:3px;padding:6px 8px calc(8px + var(--safe-b))}
 .tabs button{background:var(--c);color:#000;border:0;height:48px;border-radius:4px;padding:3px 5px;font-size:12.5px;white-space:nowrap;overflow:hidden;font-weight:600;letter-spacing:.6px;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;opacity:.45;transition:opacity .2s}
 .tabs button:first-child{border-radius:24px 4px 4px 24px}
 .tabs button:last-child{border-radius:4px 24px 24px 4px}
@@ -195,10 +195,6 @@ small{display:block;font-size:12px;color:var(--c,var(--lilac));letter-spacing:1.
 .deps li.cx .dd{text-decoration:line-through;opacity:.6}
 .deps li.cx .dc,.deps li.cx small{color:var(--red)}
 
-/* GTA VI */
-.gta-frame{height:min(62vh,560px);border-radius:12px;overflow:hidden;background:#0d0d14;display:grid;place-items:center}
-.gta-frame iframe{width:100%;height:100%;border:0}
-.gta .row{margin-top:10px}
 
 /* digital cards */
 .card-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
@@ -213,3 +209,15 @@ small{display:block;font-size:12px;color:var(--c,var(--lilac));letter-spacing:1.
 .near-meta{font-size:13px;color:var(--dim);letter-spacing:1px;margin-top:2px}
 .near-meta a{color:var(--orange);text-decoration:none}
 .near-also{font:12px -apple-system,system-ui,sans-serif;color:var(--dim);margin-top:4px}
+
+/* news */
+.news li.trek a{--c:var(--gold)} .news li.movies a{--c:var(--blue)}
+.news li.hot a{--c:var(--red);background:rgba(204,102,102,.12)}
+.news .tag{background:var(--red);color:#000;font:700 11px var(--font);letter-spacing:1px;padding:1px 6px;border-radius:999px;vertical-align:2px}
+.filters button small{opacity:.6;font-size:11px}
+.filters button.hot{color:var(--red)} .filters button.hot.on{background:var(--red);color:#000}
+.breaking a{display:grid;gap:3px;text-decoration:none;background:var(--red);color:#000;border-radius:24px 6px 6px 24px;padding:10px 16px;margin:0 0 10px;animation:pulse 2s ease-in-out infinite}
+.breaking b{font-size:13px;letter-spacing:2px}
+.breaking span{font:700 16px/1.25 -apple-system,system-ui,sans-serif}
+.breaking small{font-size:12px;letter-spacing:1px;opacity:.75;text-transform:uppercase}
+@keyframes pulse{50%{filter:brightness(1.18)}}

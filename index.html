@@ -162,10 +162,13 @@
     </section>
 
     <!-- ============ STAR TREK ============ -->
-    <section id="view-trek" class="view" aria-label="Star Trek news">
+    <section id="view-trek" class="view" aria-label="Star Trek and movie news">
       <h2>SUBSPACE NEWS</h2>
-      <div class="panel c-gold picks">
-        <div class="lbl" id="newsUpdated">UPDATED EVERY FEW HOURS</div>
+      <div class="lbl live"><span class="dot"></span><span id="newsUpdated">LOADING…</span></div>
+      <div class="breaking" id="breaking" hidden></div>
+      <div class="filters" id="newsFilters"></div>
+      <ul class="news" id="news"><li class="lbl">LOADING…</li></ul>
+      <div class="panel c-gold picks" id="trekPicks">
         <h3>DECEMBER 2026 · 60TH ANNIVERSARY YEAR</h3>
         <ul>
           <li><b>DEC 1</b> — IDW's <i>Star Trek 60th Anniversary Special</i> deluxe hardcover: Kirk, Picard, Janeway, Burnham, Seven &amp; Sisko together.</li>
@@ -174,8 +177,6 @@
           <li><b>HOME VIDEO</b> — <i>Starfleet Academy</i> Season 1 on Blu-ray, plus a 4K steelbook of <i>Star Trek VI</i>.</li>
         </ul>
       </div>
-      <div class="filters" id="newsFilters"></div>
-      <ul class="news" id="news"><li class="lbl">LOADING…</li></ul>
     </section>
 
     <!-- ============ WIEN TRANSIT ============ -->
@@ -203,19 +204,6 @@
       <a class="pill-btn c-purple wide" id="nenajBtn" href="https://maps.nenaj.at/wien#map=15.29/48.288461/16.414083/-22/56&amp;show=ubahn,fernbahnhof" target="_blank" rel="noopener">LIVE MAP · NENAJ.AT ↗</a>
       <a class="pill-btn c-orange wide" href="https://www.wienerlinien.at/wienmobil" target="_blank" rel="noopener">OPEN WIENMOBIL ↗</a>
       <p class="fine">Tram 31 between Brünner Straße/Carabelligasse and Floridsdorfer Markt: departure → arrival, with live delays. S-Bahn: trains from Floridsdorf station to Praterstern with platform. The closest tram stop uses your iPhone's location. Refreshes every 30 seconds while this tab is open. The nenaj.at map can't be shown inside other sites (the site blocks it), so it opens in Safari, centred on your closest stop. Data: ÖBB / VAO via <a href="https://oebb.macistry.com" target="_blank" rel="noopener" style="color:var(--blue)">oebb.macistry.com</a>.</p>
-    </section>
-
-    <!-- ============ GTA VI ============ -->
-    <section id="view-gta" class="view" aria-label="GTA 6 map">
-      <h2>LEONIDA · GTA VI MAP</h2>
-      <div class="panel c-purple gta">
-        <div class="gta-frame" id="gtaFrame"><button class="pill-btn c-purple" id="gtaLoad">LOAD MAP</button></div>
-        <div class="row">
-          <a class="pill-btn c-purple" href="https://map.stateofleonida.net/" target="_blank" rel="noopener">FULL SCREEN ↗</a>
-          <a class="pill-btn c-lilac" href="https://www.gtaboss.gg/gta-6/map" target="_blank" rel="noopener">GTABOSS MAP ↗</a>
-        </div>
-      </div>
-      <p class="fine">Fan-made, Google-Maps-style map of Leonida and Vice City by the State of Leonida community (pinch to zoom, drag to pan). The GTABoss map lists collectibles and locations. Not affiliated with Rockstar Games.</p>
     </section>
 
     <!-- ============ MORE ============ -->
@@ -260,9 +248,8 @@
   <button data-view="prayer" class="c-lilac"><i>02</i>PRAYER</button>
   <button data-view="weather" class="c-peach"><i>03</i>WEATHER</button>
   <button data-view="wien" class="c-red"><i>04</i>WIEN</button>
-  <button data-view="trek" class="c-gold"><i>05</i>TREK</button>
-  <button data-view="gta" class="c-purple"><i>06</i>GTA VI</button>
-  <button data-view="more" class="c-blue"><i>07</i>MORE</button>
+  <button data-view="trek" class="c-gold"><i>05</i>NEWS</button>
+  <button data-view="more" class="c-blue"><i>06</i>MORE</button>
 </nav>
 
 <script src="app.js"></script>

@@ -19,10 +19,9 @@ function show(view) {
   tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   store.set('tab', view);
   window.scrollTo({ top: 0 });
-  if (view === 'trek') loadNews();
+  if (view === 'trek') startNews(); else stopNews();
   if (view === 'more') { loadRates(); const f = $('cardFrame'); if (!f.src) f.src = f.dataset.src; }
   if (view === 'prayer') requestAnimationFrame(placeKaaba);
-  if (view === 'gta') loadGta();
   if (view === 'wien') startTransit(); else if (typeof stopTransit === 'function' && trTimer) stopTransit();
 }
 window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if ($('view-' + v)) show(v); });
@@ -331,25 +330,35 @@ function locate(manual) {
 }
 $('locBtn').onclick = () => { locate(true); startAlt(); };
 
-/* ---------------- Star Trek news ---------------- */
-let news = null, newsFilter = 'All';
+/* ---------------- news: Star Trek + movies, breaking first ---------------- */
+const NEWS_FILTERS = [['all', 'ALL'], ['breaking', 'BREAKING'], ['trek', 'STAR TREK'], ['movies', 'MOVIES']];
+const BREAKING_MS = 2 * 3600000, BREAKING_PER_SOURCE = 3;
+let news = null, newsAt = 0, newsTimer = null, newsFilter = store.get('newsFilter', 'all');
+let hotSet = new Set();
+function markBreaking() { // newest stories under 2 h, max 3 per source so one busy site can't flood it
+  const per = {}; hotSet = new Set();
+  for (const i of news.items) {
+    if (Date.now() - new Date(i.date) >= BREAKING_MS) continue;
+    per[i.source] = (per[i.source] || 0) + 1;
+    if (per[i.source] <= BREAKING_PER_SOURCE) hotSet.add(i);
+  }
+}
+const isBreaking = (i) => hotSet.has(i);
 async function loadNews() {
-  if (news) return;
   try {
-    const r = await fetch('data/news.json?v=' + Math.floor(Date.now() / 600000));
-    news = await r.json();
-  } catch { $('news').innerHTML = '<li class="muted">Could not load news right now.</li>'; return; }
-  const when = new Date(news.updated);
-  $('newsUpdated').textContent = 'Updated ' + when.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const sources = ['All', ...new Set(news.items.map((i) => i.source))];
-  $('newsFilters').innerHTML = sources.map((s) => `<button class="${s === newsFilter ? 'on' : ''}">${s}</button>`).join('');
+    const r = await fetch('data/news.json?v=' + Date.now(), { cache: 'no-store' });
+    news = await r.json(); newsAt = Date.now();
+  } catch { if (!news) $('news').innerHTML = '<li class="lbl">Could not load news right now.</li>'; return; }
   renderNews();
 }
+function startNews() {
+  if (!news || Date.now() - newsAt > 120000) loadNews(); else renderNews();
+  if (!newsTimer) newsTimer = setInterval(loadNews, 5 * 60000);
+}
+function stopNews() { clearInterval(newsTimer); newsTimer = null; }
 $('newsFilters').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  newsFilter = b.textContent;
-  $('newsFilters').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-  renderNews();
+  newsFilter = b.dataset.f; store.set('newsFilter', newsFilter); renderNews();
 });
 const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function ago(iso) {
@@ -358,11 +367,25 @@ function ago(iso) {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 function renderNews() {
-  const items = news.items.filter((i) => newsFilter === 'All' || i.source === newsFilter);
-  $('news').innerHTML = items.map((i) => `<li><a href="${esc(i.link)}" target="_blank" rel="noopener">` +
+  if (!news) return;
+  markBreaking();
+  const all = news.items, hot = all.filter(isBreaking);
+  const count = (f) => (f === 'all' ? all.length : f === 'breaking' ? hot.length : all.filter((i) => i.cat === f).length);
+  $('newsFilters').innerHTML = NEWS_FILTERS.map(([f, label]) =>
+    `<button data-f="${f}" class="${f === newsFilter ? 'on' : ''}${f === 'breaking' && hot.length ? ' hot' : ''}">${label} <small>${count(f)}</small></button>`).join('');
+  $('newsUpdated').textContent = 'UPDATED ' + ago(news.updated).toUpperCase() + ' · ' + all.length + ' STORIES';
+  const top = hot[0];
+  $('breaking').hidden = !top;
+  if (top) $('breaking').innerHTML = `<a href="${esc(top.link)}" target="_blank" rel="noopener"><b>BREAKING</b><span>${esc(top.title)}</span><small>${esc(top.source)} · ${ago(top.date)}</small></a>`;
+  const items = all.filter((i) => newsFilter === 'all' || (newsFilter === 'breaking' ? isBreaking(i) : i.cat === newsFilter));
+  $('trekPicks').hidden = !(newsFilter === 'trek');
+  $('news').innerHTML = items.length ? items.map((i) => `<li class="${i.cat}${isBreaking(i) ? ' hot' : ''}"><a href="${esc(i.link)}" target="_blank" rel="noopener">` +
     (i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy" onerror="this.remove()">` : '') +
-    `<div><div class="nt">${esc(i.title)}</div>${i.summary ? `<div class="ns">${esc(i.summary)}</div>` : ''}<div class="nm">${esc(i.source)} · ${ago(i.date)}</div></div></a></li>`).join('');
+    `<div><div class="nt">${isBreaking(i) ? '<b class="tag">BREAKING</b> ' : ''}${esc(i.title)}</div>${i.summary ? `<div class="ns">${esc(i.summary)}</div>` : ''}` +
+    `<div class="nm">${i.cat === 'trek' ? '✦ STAR TREK' : '🎬 MOVIES'} · ${esc(i.source)} · ${ago(i.date)}</div></div></a></li>`).join('')
+    : '<li class="lbl">No breaking stories in the last 2 hours. Check ALL.</li>';
 }
+setInterval(() => { if (newsTimer) renderNews(); }, 60000);
 
 /* ---------------- tasbih ---------------- */
 const TAS = [
@@ -651,12 +674,6 @@ function startTransit() {
 }
 function stopTransit() { clearInterval(trTimer); clearInterval(trTick); trTimer = trTick = null; }
 
-/* ---------------- GTA VI map ---------------- */
-function loadGta() {
-  const f = $('gtaFrame'); if (f.dataset.on) return; f.dataset.on = '1';
-  f.innerHTML = '<iframe src="https://map.stateofleonida.net/en/" title="GTA VI map of Leonida" allow="fullscreen" referrerpolicy="no-referrer"></iframe>';
-}
-$('gtaLoad').onclick = loadGta;
 
 /* ---------------- digital cards ---------------- */
 $('cardSwitch').addEventListener('click', (e) => {
