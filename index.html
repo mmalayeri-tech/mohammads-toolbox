@@ -40,10 +40,25 @@
 
 <main>
   <!-- ============ TIME ============ -->
-  <section id="view-time" class="view active" aria-label="World clocks">
-    <div class="card hero">
-      <div class="hero-label"><span id="heroCity">Vienna</span> · <span id="heroDate"></span></div>
-      <div class="hero-time" id="heroTime">--:--:--</div>
+  <section id="view-time" class="view active" aria-label="Assistant and world clocks">
+    <div class="card hud">
+      <div class="hud-status"><span class="dot"></span><span id="aiStatus">M.A.L.A. ONLINE · ALL SYSTEMS NOMINAL</span><button class="mute" id="aiMute" aria-label="Voice on or off">🔊</button></div>
+      <div class="reactor" id="reactor">
+        <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><div class="ring r4"></div>
+        <div class="core">
+          <div class="hud-time" id="heroTime">--:--:--</div>
+          <div class="hud-date"><span id="heroCity">Vienna</span> · <span id="heroDate"></span></div>
+        </div>
+      </div>
+      <div class="ai-say" id="aiSay" aria-live="polite"></div>
+      <form class="ai-ask" id="aiForm" autocomplete="off">
+        <button type="button" class="ai-mic" id="aiMic" aria-label="Speak a command">🎙</button>
+        <input id="aiInput" enterkeyhint="send" placeholder="Ask M.A.L.A. — “next prayer”">
+        <button class="ai-go" aria-label="Send">➤</button>
+      </form>
+      <div class="ai-chips" id="aiChips">
+        <button>Briefing</button><button>Next prayer</button><button>Weather</button><button>Time in New York</button><button>Qibla</button><button>Star Trek news</button><button>100 EUR to USD</button>
+      </div>
       <div class="dates">
         <div><small>Hijri</small><b id="hijri">–</b></div>
         <div><small>Persian</small><b id="persian">–</b></div>

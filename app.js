@@ -426,6 +426,102 @@ function convert() {
 }
 ['curAmt', 'curFrom', 'curTo'].forEach((id) => $(id).addEventListener('input', convert));
 
+/* ---------------- M.A.L.A. assistant ---------------- */
+let voiceOn = store.get('voice', true), voice = null, typer = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find((v) => /Daniel|Arthur|Oliver/i.test(v.name) && /en-GB/i.test(v.lang)) || vs.find((v) => /en-GB/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+$('aiMute').textContent = voiceOn ? '🔊' : '🔇';
+$('aiMute').onclick = () => { voiceOn = !voiceOn; store.set('voice', voiceOn); $('aiMute').textContent = voiceOn ? '🔊' : '🔇'; if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel(); };
+
+function say(text, speak = true) {
+  const el = $('aiSay'); clearInterval(typer); el.textContent = ''; let i = 0;
+  $('reactor').classList.add('talking');
+  typer = setInterval(() => { el.textContent = text.slice(0, ++i); if (i >= text.length) { clearInterval(typer); setTimeout(() => $('reactor').classList.remove('talking'), 600); } }, 14);
+  if (speak && voiceOn && 'speechSynthesis' in window) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/[•·]/g, ',').replace(/°C?/g, ' degrees').replace(/%/g, ' percent'));
+    if (voice) u.voice = voice; u.rate = 1.02; u.pitch = 0.95;
+    speechSynthesis.speak(u);
+  }
+}
+const left = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} hour${m >= 120 ? 's' : ''} ${m % 60} minutes`; };
+function weatherLine() {
+  const w = store.get('wx', null); if (!w) return 'Weather data is still loading.';
+  const c = w.current, d = w.daily;
+  return `In ${place.name} it is ${Math.round(c.temperature_2m)}°C and ${wmo(c.weather_code, c.is_day).text.toLowerCase()}, feels like ${Math.round(c.apparent_temperature)}°. Humidity ${Math.round(c.relative_humidity_2m)}%, high ${Math.round(d.temperature_2m_max[0])}°, low ${Math.round(d.temperature_2m_min[0])}°, rain chance ${d.precipitation_probability_max[0] ?? 0}%.`;
+}
+function prayerLine() {
+  const nx = nextPrayer(new Date()); const name = PRAYERS.find((p) => p.k === nx.key).en;
+  return `Next is ${name} at ${hm(nx.at)}, in ${left(nx.at - new Date())}.`;
+}
+async function newsLine(n = 3) {
+  await loadNews(); if (!news) return 'I could not reach the Star Trek news feed.';
+  return 'Latest from Starfleet: ' + news.items.slice(0, n).map((i) => i.title).join(' • ');
+}
+async function respond(raw) {
+  const q = raw.toLowerCase().trim(); if (!q) return;
+  $('aiStatus').textContent = 'PROCESSING…';
+  let out;
+  const h = new Date().getHours();
+  const greet = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const zone = ZONES.find((z) => q.includes(z.city.toLowerCase()) || (z.note && q.includes(z.note.toLowerCase())))
+    || (/\b(us|usa|america|east coast)\b/.test(q) && ZONES[0]) || (/\b(iran)\b/.test(q) && ZONES[3]);
+  const cur = q.match(/([\d.,]+)\s*([a-z]{3})\s*(?:to|in|=)\s*([a-z]{3})/);
+  const one = PRAYERS.find((p) => q.includes(p.k));
+  if (/brief|status|report|hello|hi\b|salam|good (morning|evening|afternoon)/.test(q)) {
+    out = `${greet}, Mohammad. It is ${fmt(localTz, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())}, ${$('heroDate').textContent}. ${weatherLine()} ${prayerLine()} ${await newsLine(1)}.`;
+  } else if (cur) {
+    await loadRates(); const [, a, f, t] = cur; const F = f.toUpperCase(), T = t.toUpperCase();
+    out = rates && rates[F] && rates[T] ? `${a} ${F} is ${(parseFloat(a.replace(',', '.')) / rates[F] * rates[T]).toLocaleString('en', { maximumFractionDigits: 2 })} ${T}, at today's ECB rate.` : `I don't have a rate for ${F} to ${T}.`;
+  } else if (one && !/next/.test(q)) {
+    const t = prayerTimes(new Date(), place.lat, place.lon)[one.k];
+    out = `${one.en} today in ${place.name} is at ${hm(t)}.`;
+  } else if (/pray|namaz|azan|adhan|salat|imsak/.test(q)) {
+    out = prayerLine(); show('prayer');
+  } else if (/qibla|mecca|makkah|kaaba/.test(q)) {
+    out = `The Qibla from ${place.name} is ${Math.round(qibla)}° from north — about ${Math.round(distanceKm(place, KAABA)).toLocaleString('en')} kilometres to Mecca. Opening the compass.`; show('qibla');
+  } else if (/weather|temp|humid|rain|snow|cold|hot|wind|umbrella|wetter/.test(q)) {
+    out = weatherLine();
+  } else if (/trek|news|starfleet|enterprise/.test(q)) {
+    out = await newsLine(3);
+  } else if (/time|clock/.test(q) || zone) {
+    const z = zone || { city: place.name, tz: localTz };
+    out = `It is ${fmt(z.tz, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())} in ${z.city}, ${fmt(z.tz, { weekday: 'long' }).format(new Date())}.`;
+  } else if (/date|hijri|persian|today/.test(q)) {
+    out = `Today is ${$('heroDate').textContent}. Hijri ${$('hijri').textContent}, Persian ${$('persian').textContent}.`;
+  } else if (/moon/.test(q)) {
+    out = `The moon is a ${$('moonName').textContent.toLowerCase()}, ${$('moonIllum').textContent}.`;
+  } else if (/tasbih|zikr|dhikr/.test(q)) {
+    out = 'Opening the Tasbih of Lady Fatima.'; show('more');
+  } else if (/thank/.test(q)) {
+    out = 'Always at your service, Mohammad.';
+  } else {
+    out = 'I can tell you the time anywhere, prayer times, the Qibla, weather and humidity, Star Trek news, currency and the moon. Try “briefing”.';
+  }
+  $('aiStatus').textContent = 'M.A.L.A. ONLINE · ALL SYSTEMS NOMINAL';
+  say(out);
+}
+$('aiForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('aiInput').value; $('aiInput').value = ''; $('aiInput').blur(); respond(v); });
+$('aiChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) respond(b.textContent); });
+$('reactor').addEventListener('click', () => respond('briefing'));
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) $('aiMic').style.display = 'none';
+$('aiMic').onclick = () => {
+  const r = new SR(); r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 1;
+  $('aiMic').classList.add('on'); $('aiStatus').textContent = 'LISTENING…';
+  r.onresult = (e) => { const t = [...e.results].map((x) => x[0].transcript).join(''); $('aiInput').value = t; if (e.results[e.results.length - 1].isFinal) { $('aiInput').value = ''; respond(t); } };
+  r.onerror = (e) => { $('aiStatus').textContent = e.error === 'not-allowed' ? 'MICROPHONE BLOCKED — ALLOW IT IN SETTINGS' : 'DID NOT CATCH THAT'; };
+  r.onend = () => $('aiMic').classList.remove('on');
+  r.start();
+};
+setTimeout(() => {
+  const h = new Date().getHours();
+  say(`${h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}, Mohammad. All systems are online. Tap the core for your briefing, or ask me anything.`, false);
+}, 400);
+
 /* ---------------- boot ---------------- */
 const startTab = location.hash.slice(1) || store.get('tab', 'time');
 if (document.getElementById('view-' + startTab)) show(startTab);

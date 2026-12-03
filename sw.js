@@ -1,5 +1,5 @@
 // Offline support: app shell cached, everything else network-first.
-const CACHE = 'toolbox-v2';
+const CACHE = 'toolbox-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png'];
 
 self.addEventListener('install', (e) => {
