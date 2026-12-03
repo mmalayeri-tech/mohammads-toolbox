@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mohammad's Toolbox</title>
+<meta name="description" content="World clocks, Shia prayer times, Qibla compass, weather and Star Trek news — in one pocket toolbox.">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Toolbox">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Mohammad's <span>Toolbox</span></h1>
+    <p id="greeting" class="sub">Salam 👋</p>
+  </div>
+  <button id="locBtn" class="chip" aria-label="Update my location">📍 <span id="locName">Vienna</span></button>
+</header>
+
+<main>
+  <!-- ============ TIME ============ -->
+  <section id="view-time" class="view active" aria-label="World clocks">
+    <div class="card hero">
+      <div class="hero-label"><span id="heroCity">Vienna</span> · <span id="heroDate"></span></div>
+      <div class="hero-time" id="heroTime">--:--:--</div>
+      <div class="dates">
+        <div><small>Hijri</small><b id="hijri">–</b></div>
+        <div><small>Persian</small><b id="persian">–</b></div>
+      </div>
+    </div>
+    <div class="clocks" id="clocks"></div>
+    <div class="card next-prayer-mini" id="nextMini" role="button" tabindex="0">
+      <span>🕌 Next prayer</span><b id="nextMiniName">–</b><span id="nextMiniIn" class="muted">–</span>
+    </div>
+  </section>
+
+  <!-- ============ PRAYER ============ -->
+  <section id="view-prayer" class="view" aria-label="Prayer times">
+    <div class="card countdown">
+      <small>Next · <span id="nextName">–</span></small>
+      <div class="big" id="nextIn">--:--:--</div>
+      <div class="muted" id="prayerPlace">Shia Ithna-Ashari (Jafari) · Vienna</div>
+    </div>
+    <ul class="card list prayers" id="prayers"></ul>
+    <div class="row">
+      <button class="pill" id="prevDay">‹ Yesterday</button>
+      <span id="prayerDate" class="muted"></span>
+      <button class="pill" id="nextDay">Tomorrow ›</button>
+    </div>
+    <p class="fine">Method: Jafari / Leva Institute Qum — Fajr 16°, Maghrib 4°, Isha 14°, Imsak 10 min before Fajr, Midnight = middle of sunset→Fajr. Calculated on your phone, works offline. Your local mosque may differ by a minute or two.</p>
+  </section>
+
+  <!-- ============ QIBLA ============ -->
+  <section id="view-qibla" class="view" aria-label="Qibla compass">
+    <div class="card qibla-card">
+      <div class="compass" id="compass">
+        <div class="dial" id="dial">
+          <span class="n">N</span><span class="e">E</span><span class="s">S</span><span class="w">W</span>
+          <div class="ticks"></div>
+          <div class="kaaba" id="kaaba">🕋</div>
+          <div class="qline" id="qline"></div>
+        </div>
+        <div class="needle"></div>
+      </div>
+      <div class="qinfo">
+        <div><small>Qibla</small><b id="qBearing">–°</b></div>
+        <div><small>Heading</small><b id="qHeading">–</b></div>
+        <div><small>To Mecca</small><b id="qDist">– km</b></div>
+      </div>
+      <div id="qStatus" class="qstatus">Tap start, then hold your iPhone flat.</div>
+      <button class="btn" id="compassBtn">Start compass</button>
+    </div>
+    <p class="fine">Keep the phone flat and away from magnets or metal. If it seems off, wave the phone in a figure-8 to calibrate.</p>
+  </section>
+
+  <!-- ============ WEATHER ============ -->
+  <section id="view-weather" class="view" aria-label="Weather">
+    <div class="card wx-now">
+      <div class="wx-top">
+        <div>
+          <div class="wx-place" id="wxPlace">Vienna</div>
+          <div class="wx-desc" id="wxDesc">Loading…</div>
+        </div>
+        <div class="wx-icon" id="wxIcon">⛅</div>
+      </div>
+      <div class="wx-temp"><span id="wxTemp">–</span><small>°C</small></div>
+      <div class="muted" id="wxFeels">Feels like –</div>
+      <div class="grid4">
+        <div><small>💧 Humidity</small><b id="wxHum">–%</b></div>
+        <div><small>🌫 Dew point</small><b id="wxDew">–°</b></div>
+        <div><small>💨 Wind</small><b id="wxWind">–</b></div>
+        <div><small>🧭 Pressure</small><b id="wxPres">–</b></div>
+        <div><small>☔ Rain chance</small><b id="wxPop">–%</b></div>
+        <div><small>☀️ UV index</small><b id="wxUv">–</b></div>
+        <div><small>🌅 Sunrise</small><b id="wxRise">–</b></div>
+        <div><small>🌇 Sunset</small><b id="wxSet">–</b></div>
+      </div>
+    </div>
+    <h2>Next 24 hours</h2>
+    <div class="hours" id="wxHours"></div>
+    <h2>7 days</h2>
+    <ul class="card list days" id="wxDays"></ul>
+    <a class="btn ghost" id="wetterLink" href="https://www.wetter.at/wetter/oesterreich/wien/wien" target="_blank" rel="noopener">Open wetter.at for Vienna ↗</a>
+    <p class="fine" id="wxUpdated">Live data: Open-Meteo (ECMWF / DWD ICON models).</p>
+  </section>
+
+  <!-- ============ STAR TREK ============ -->
+  <section id="view-trek" class="view" aria-label="Star Trek news">
+    <div class="card trek-hero">
+      <div class="delta">✦</div>
+      <div>
+        <b>Star Trek News</b>
+        <div class="muted small" id="newsUpdated">Updated automatically every few hours</div>
+      </div>
+    </div>
+    <div class="card picks">
+      <h3>December 2026 · 60th anniversary year</h3>
+      <ul>
+        <li><b>Dec 1</b> — IDW's <i>Star Trek 60th Anniversary Special</i> deluxe hardcover: Kirk, Picard, Janeway, Burnham, Seven &amp; Sisko together.</li>
+        <li><b>Dec 10 – Jan 7</b> — Star Trek Online winter event, themed on The Next Generation.</li>
+        <li><b>New comic</b> — <i>Star Trek: Zero Point</i> #1 teams up Raffi and Tendi.</li>
+        <li><b>Home video</b> — <i>Starfleet Academy</i> Season 1 on Blu-ray, plus a 4K steelbook of <i>Star Trek VI</i>.</li>
+      </ul>
+    </div>
+    <div class="filters" id="newsFilters"></div>
+    <ul class="news" id="news"><li class="muted">Loading news…</li></ul>
+  </section>
+
+  <!-- ============ MORE ============ -->
+  <section id="view-more" class="view" aria-label="More tools">
+    <div class="card tasbih">
+      <h3>📿 Tasbih of Lady Fatima (s.a.)</h3>
+      <div class="tas-phrase" id="tasPhrase">Allāhu Akbar</div>
+      <div class="tas-ar" id="tasAr">اللهُ أَكْبَر</div>
+      <button class="tas-btn" id="tasBtn"><span id="tasCount">0</span><small id="tasOf">/ 34</small></button>
+      <div class="row"><span class="muted" id="tasTotal">Total 0 / 100</span><button class="pill" id="tasReset">Reset</button></div>
+    </div>
+    <div class="card moon">
+      <div class="moon-icon" id="moonIcon">🌕</div>
+      <div><b id="moonName">–</b><div class="muted" id="moonIllum">–</div></div>
+    </div>
+    <div class="card convert">
+      <h3>💱 Currency</h3>
+      <div class="conv-row">
+        <input id="curAmt" type="number" inputmode="decimal" value="100" aria-label="Amount">
+        <select id="curFrom" aria-label="From"></select>
+        <span>→</span>
+        <select id="curTo" aria-label="To"></select>
+      </div>
+      <div class="conv-out" id="curOut">–</div>
+      <div class="fine" id="curNote">European Central Bank rates</div>
+    </div>
+    <div class="card">
+      <h3>📲 Put it on your iPhone</h3>
+      <p class="muted">In Safari tap <b>Share</b> → <b>Add to Home Screen</b>. It then opens full screen like an app.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-view="time" class="active"><span>🕐</span>Time</button>
+  <button data-view="prayer"><span>🕌</span>Prayer</button>
+  <button data-view="qibla"><span>🧭</span>Qibla</button>
+  <button data-view="weather"><span>🌤</span>Weather</button>
+  <button data-view="trek"><span>🖖</span>Trek</button>
+  <button data-view="more"><span>✨</span>More</button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
