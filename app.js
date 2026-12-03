@@ -17,7 +17,6 @@ const tabs = $('tabs');
 function show(view) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
   tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
-  document.body.classList.toggle('compact', view !== 'time');
   store.set('tab', view);
   window.scrollTo({ top: 0 });
   if (view === 'trek') loadNews();
@@ -298,6 +297,7 @@ function renderWeather(w, stale) {
   const isVienna = distanceKm(place, VIENNA) < 25;
   $('wetterLink').href = isVienna ? 'https://www.wetter.at/wetter/oesterreich/wien/wien' : 'https://www.wetter.at/';
   $('wetterLink').textContent = isVienna ? 'Open wetter.at for Vienna ↗' : 'Open wetter.at ↗';
+  renderAlt(); renderLight();
   $('wxUpdated').textContent = (stale ? 'Offline — showing saved data. ' : '') + 'Updated ' + timeOf(c.time) + ' local · Open-Meteo (ECMWF / DWD ICON models).';
 }
 
@@ -325,7 +325,7 @@ function locate(manual) {
     if (manual) alert('Location is off. Enable it in Settings → Privacy → Location Services → Safari Websites. Using ' + place.name + ' for now.');
   }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 15 * 60000 });
 }
-$('locBtn').onclick = () => locate(true);
+$('locBtn').onclick = () => { locate(true); startAlt(); };
 
 /* ---------------- Star Trek news ---------------- */
 let news = null, newsFilter = 'All';
@@ -420,148 +420,101 @@ function convert() {
   const a = parseFloat($('curAmt').value) || 0, f = $('curFrom').value, t = $('curTo').value;
   store.set('curFrom', f); store.set('curTo', t);
   const v = a / rates[f] * rates[t];
-  $('curOut').textContent = `${a.toLocaleString('en')} ${f} = ${v.toLocaleString('en', { maximumFractionDigits: 2 })} ${t}`;
+  $('curOut').textContent = `${a.toLocaleString('en')} ${f} = ${v.toLocaleString('en', { maximumFractionDigits: a < 10 ? 4 : 2 })} ${t}`;
 }
 ['curAmt', 'curFrom', 'curTo'].forEach((id) => $(id).addEventListener('input', convert));
 
-/* ---------------- M.A.L.A. assistant ---------------- */
-let voiceOn = store.get('voice', true), voice = null, typer = null;
-// Rank voices so the most natural one wins (iPhone Premium/Enhanced/Siri, Edge "Natural", Chrome Google).
-function voiceScore(v) {
-  const n = v.name + ' ' + v.voiceURI; let sc = 0;
-  if (/premium/i.test(n)) sc += 100;
-  if (/natural|neural/i.test(n)) sc += 95;
-  if (/siri/i.test(n)) sc += 85;
-  if (/enhanced/i.test(n)) sc += 70;
-  if (/google/i.test(n)) sc += 40;
-  if (/\b(Ava|Zoe|Evan|Nathan|Serena|Jamie|Samantha|Daniel|Aria|Jenny|Guy|Sonia|Ryan)\b/i.test(n)) sc += 10;
-  if (/en-(US|GB)/i.test(v.lang)) sc += 5;
-  if (/compact|eloquence|Albert|Bad News|Good News|Bahh|Hysterical|Pipe Organ|Bells|Boing|Bubbles|Cellos|Wobble|Zarvox|Trinoids|Whisper|Jester|Organ|Superstar|Ralph|Fred|Junior|Kathy|Grandma|Grandpa|Rocko|Shelley|Flo|Reed|Sandy|Eddy/i.test(n)) sc -= 200;
-  return sc;
+/* ---------------- stardate ---------------- */
+function stardate(d) {
+  const y = d.getUTCFullYear(), a = Date.UTC(y, 0, 1), b = Date.UTC(y + 1, 0, 1);
+  return ((y - 2000) * 1000 + (d - a) / (b - a) * 1000).toFixed(1);
 }
-let enVoices = [];
-function pickVoice() {
-  enVoices = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang) && voiceScore(v) > -100).sort((a, b) => voiceScore(b) - voiceScore(a));
-  const saved = store.get('voiceName', '');
-  voice = enVoices.find((v) => v.name === saved) || enVoices[0] || null;
-  const sel = $('voiceSel'); if (!sel) return;
-  sel.innerHTML = enVoices.map((v) => `<option value="${esc(v.name)}" ${voice && v.name === voice.name ? 'selected' : ''}>${esc(v.name)} · ${v.lang}</option>`).join('') || '<option>No voices found</option>';
-  $('voiceTip').style.display = enVoices.some((v) => /premium|enhanced|siri|natural|neural/i.test(v.name + v.voiceURI)) ? 'none' : 'block';
+const tickStardate = () => { $('stardate').textContent = stardate(new Date()); };
+
+/* ---------------- altitude ---------------- */
+const STEFFL_TOP = 307; // Stephansdom south tower tip ≈ 171 m ground + 136 m tower
+let gpsAlt = null, gpsAcc = null, altWatch = null;
+function renderAlt() {
+  const w = store.get('wx', null);
+  const ground = w && typeof w.elevation === 'number' ? w.elevation : null;
+  const surf = w && w.current ? w.current.surface_pressure : null;
+  const alt = gpsAlt != null ? gpsAlt : ground;
+  $('altVal').textContent = alt != null ? Math.round(alt) : '–';
+  $('railAlt').textContent = alt != null ? Math.round(alt) : '–';
+  $('altSrc').textContent = gpsAlt != null ? 'LIVE GPS' : ground != null ? 'MAP TERRAIN' : '–';
+  $('altAcc').textContent = gpsAlt != null ? (gpsAcc ? '± ' + Math.round(gpsAcc) + ' M' : 'GPS') : ground != null ? '± ~10 M' : '–';
+  $('altGround').textContent = ground != null ? Math.round(ground) + ' M' : '–';
+  $('altPres').textContent = surf ? Math.round(surf) + ' HPA' : '–';
+  const p = surf || (alt != null ? 1013.25 * Math.pow(1 - alt / 44330, 5.255) : null);
+  $('altBoil').textContent = p ? (100 - (1013.25 - p) * 0.0277).toFixed(1) + ' °C' : '–';
+  if (alt != null) { const d = Math.round(alt - STEFFL_TOP); $('altSteffl').textContent = d < 0 ? `${-d} M BELOW TIP` : `${d} M ABOVE TIP`; }
+  $('altBtn').style.display = altWatch != null ? 'none' : 'block';
 }
-/* soft UI chime (Web Audio, no files) */
-let actx = null;
-function chime(kind = 'answer') {
+function startAlt() {
+  if (!navigator.geolocation || altWatch != null) return;
+  altWatch = navigator.geolocation.watchPosition((pos) => {
+    if (pos.coords.altitude != null) { gpsAlt = pos.coords.altitude; gpsAcc = pos.coords.altitudeAccuracy; }
+    store.set('geo', true); renderAlt();
+  }, () => { if (altWatch != null) navigator.geolocation.clearWatch(altWatch); altWatch = null; renderAlt(); $('altSrc').textContent = 'LOCATION OFF'; },
+  { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
+  renderAlt();
+}
+function stopAlt() { if (altWatch != null) { navigator.geolocation.clearWatch(altWatch); altWatch = null; } }
+$('altBtn').onclick = startAlt;
+
+/* ---------------- photo light (golden / blue hour) ---------------- */
+function sunAt(date, lat, lon, angle, ccw, guess) {
+  const y = date.getFullYear(), m = date.getMonth() + 1, d = date.getDate();
+  const jd = julian(y, m, d) - lon / 360;
+  let T = guess;
+  for (let i = 0; i < 3; i++) {
+    const sp = sunPos(jd + T / 24), noon = fix(12 - sp.eqt, 24);
+    const h = acos((-sin(angle) - sin(sp.decl) * sin(lat)) / (cos(sp.decl) * cos(lat))) / 15;
+    T = noon + (ccw ? -h : h);
+  }
+  return isNaN(T) ? null : new Date(Date.UTC(y, m - 1, d) + (T - lon / 15) * 3600000);
+}
+function renderLight() {
+  const day = new Date(); day.setHours(12, 0, 0, 0);
+  const at = (a, ccw) => sunAt(day, place.lat, place.lon, a, ccw, ccw ? 7 : 17);
+  const span = (a, b) => (a && b ? `${hm(a)}–${hm(b)}` : '–');
+  $('lBlueAm').textContent = span(at(6, true), at(4, true));
+  $('lGoldAm').textContent = span(at(4, true), at(-6, true));
+  $('lGoldPm').textContent = span(at(-6, false), at(4, false));
+  $('lBluePm').textContent = span(at(4, false), at(6, false));
+}
+
+/* ---------------- Shia occasions ---------------- */
+const OCCASIONS = [
+  [1, 1, 'Islamic New Year'], [1, 10, 'Ashura — Imam Husayn (a.s.)'], [2, 20, 'Arbaeen'],
+  [2, 28, 'Wafat of the Prophet ﷺ · Imam Hasan (a.s.)'], [3, 17, 'Mawlid — Prophet ﷺ & Imam Sadiq (a.s.)'],
+  [6, 3, 'Fatimiyya — Lady Fatima (s.a.)'], [6, 20, 'Birth of Lady Fatima (s.a.)'], [7, 13, 'Birth of Imam Ali (a.s.)'],
+  [7, 27, "Mab'ath"], [8, 3, 'Birth of Imam Husayn (a.s.)'], [8, 15, "Nimeh Sha'ban — Imam Mahdi (a.j.)"],
+  [9, 1, 'Ramadan begins'], [9, 19, 'Laylat al-Qadr · 19th'], [9, 21, 'Martyrdom of Imam Ali (a.s.) · Qadr'],
+  [9, 23, 'Laylat al-Qadr · 23rd'], [10, 1, 'Eid al-Fitr'], [12, 10, 'Eid al-Adha'], [12, 18, 'Eid al-Ghadir'],
+];
+const PERSIAN_DAYS = [[1, 1, 'Nowruz'], [9, 30, 'Shab-e Yalda']];
+function renderOccasions() {
+  let hf, pf;
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
-    const notes = kind === 'listen' ? [660, 990] : [880, 1320];
-    notes.forEach((f, i) => {
-      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.09;
-      o.type = 'sine'; o.frequency.value = f;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.08, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
-      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.4);
-    });
-  } catch {}
-}
-if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-$('aiMute').textContent = voiceOn ? '🔊' : '🔇';
-$('aiMute').onclick = () => { voiceOn = !voiceOn; store.set('voice', voiceOn); $('aiMute').textContent = voiceOn ? '🔊' : '🔇'; if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel(); };
-
-function say(text, speak = true) {
-  const el = $('aiSay'); clearInterval(typer); el.textContent = ''; let i = 0;
-  $('reactor').classList.add('talking');
-  typer = setInterval(() => { el.textContent = text.slice(0, ++i); if (i >= text.length) { clearInterval(typer); setTimeout(() => $('reactor').classList.remove('talking'), 600); } }, 14);
-  if (speak) chime();
-  if (speak && voiceOn && 'speechSynthesis' in window) {
-    speechSynthesis.cancel();
-    const clean = text.replace(/[•·]/g, '. ').replace(/°C?/g, ' degrees').replace(/%/g, ' percent').replace(/M\.A\.L\.A\./g, 'Mala');
-    // short sentences sound smoother and avoid iOS cutting long speech off
-    (clean.match(/[^.!?]+[.!?]*/g) || [clean]).forEach((part, i) => {
-      const u = new SpeechSynthesisUtterance(part.trim());
-      if (voice) { u.voice = voice; u.lang = voice.lang; }
-      u.rate = 1.0; u.pitch = 1.0;
-      setTimeout(() => speechSynthesis.speak(u), i ? 0 : 380);
-    });
+    hf = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { month: 'numeric', day: 'numeric' });
+    pf = new Intl.DateTimeFormat('en-u-ca-persian-nu-latn', { month: 'numeric', day: 'numeric' });
+  } catch { return; }
+  const parts = (f, d) => f.formatToParts(d).reduce((o, x) => (o[x.type] = +x.value, o), {});
+  const out = [], today = new Date(); today.setHours(12, 0, 0, 0);
+  for (let i = 0; i < 400 && out.length < 8; i++) {
+    const d = new Date(today); d.setDate(d.getDate() + i);
+    const h = parts(hf, d), p = parts(pf, d);
+    OCCASIONS.forEach(([mo, da, name]) => { if (h.month === mo && h.day === da) out.push({ d, i, name, hijri: true }); });
+    PERSIAN_DAYS.forEach(([mo, da, name]) => { if (p.month === mo && p.day === da) out.push({ d, i, name }); });
   }
+  $('occasions').innerHTML = out.slice(0, 8).map((o) => {
+    const greg = o.d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    const sub = o.hijri && hijriFmt ? `${greg} · ${hijriFmt.format(o.d).replace(/ AH$/, '')}` : greg;
+    const left = o.i === 0 ? 'TODAY' : o.i === 1 ? 'TOMORROW' : `IN ${o.i} DAYS`;
+    return `<li class="${o.i <= 14 ? 'soon' : ''}"><span><span class="o-name">${esc(o.name)}</span><span class="o-date">${sub}</span></span><span class="o-in">${left}</span></li>`;
+  }).join('');
 }
-const left = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} hour${m >= 120 ? 's' : ''} ${m % 60} minutes`; };
-function weatherLine() {
-  const w = store.get('wx', null); if (!w) return 'Weather data is still loading.';
-  const c = w.current, d = w.daily;
-  return `In ${place.name} it is ${Math.round(c.temperature_2m)}°C and ${wmo(c.weather_code, c.is_day).text.toLowerCase()}, feels like ${Math.round(c.apparent_temperature)}°. Humidity ${Math.round(c.relative_humidity_2m)}%, high ${Math.round(d.temperature_2m_max[0])}°, low ${Math.round(d.temperature_2m_min[0])}°, rain chance ${d.precipitation_probability_max[0] ?? 0}%.`;
-}
-function prayerLine() {
-  const nx = nextPrayer(new Date()); const name = PRAYERS.find((p) => p.k === nx.key).en;
-  return `Next is ${name} at ${hm(nx.at)}, in ${left(nx.at - new Date())}.`;
-}
-async function newsLine(n = 3) {
-  await loadNews(); if (!news) return 'I could not reach the Star Trek news feed.';
-  return 'Latest from Starfleet: ' + news.items.slice(0, n).map((i) => i.title).join(' • ');
-}
-async function respond(raw) {
-  const q = raw.toLowerCase().trim(); if (!q) return;
-  $('aiStatus').textContent = 'PROCESSING…';
-  let out;
-  const h = new Date().getHours();
-  const greet = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-  const zone = ZONES.find((z) => q.includes(z.city.toLowerCase()) || (z.note && q.includes(z.note.toLowerCase())))
-    || (/\b(us|usa|america|east coast)\b/.test(q) && ZONES[0]) || (/\b(iran)\b/.test(q) && ZONES[3]);
-  const cur = q.match(/([\d.,]+)\s*([a-z]{3})\s*(?:to|in|=)\s*([a-z]{3})/);
-  const one = PRAYERS.find((p) => q.includes(p.k));
-  if (/brief|status|report|hello|hi\b|salam|good (morning|evening|afternoon)/.test(q)) {
-    out = `${greet}, Mohammad. It is ${fmt(localTz, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())}, ${$('heroDate').textContent}. ${weatherLine()} ${prayerLine()} ${await newsLine(1)}.`;
-  } else if (cur) {
-    await loadRates(); const [, a, f, t] = cur; const F = f.toUpperCase(), T = t.toUpperCase();
-    out = rates && rates[F] && rates[T] ? `${a} ${F} is ${(parseFloat(a.replace(',', '.')) / rates[F] * rates[T]).toLocaleString('en', { maximumFractionDigits: 2 })} ${T}, at today's ECB rate.` : `I don't have a rate for ${F} to ${T}.`;
-  } else if (one && !/next/.test(q)) {
-    const t = prayerTimes(new Date(), place.lat, place.lon)[one.k];
-    out = `${one.en} today in ${place.name} is at ${hm(t)}.`;
-  } else if (/pray|namaz|azan|adhan|salat|imsak/.test(q)) {
-    out = prayerLine(); show('prayer');
-  } else if (/qibla|mecca|makkah|kaaba/.test(q)) {
-    out = `The Qibla from ${place.name} is ${Math.round(qibla)}° from north — about ${Math.round(distanceKm(place, KAABA)).toLocaleString('en')} kilometres to Mecca. Opening the compass.`; show('qibla');
-  } else if (/weather|temp|humid|rain|snow|cold|hot|wind|umbrella|wetter/.test(q)) {
-    out = weatherLine();
-  } else if (/trek|news|starfleet|enterprise/.test(q)) {
-    out = await newsLine(3);
-  } else if (/time|clock/.test(q) || zone) {
-    const z = zone || { city: place.name, tz: localTz };
-    out = `It is ${fmt(z.tz, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())} in ${z.city}, ${fmt(z.tz, { weekday: 'long' }).format(new Date())}.`;
-  } else if (/date|hijri|persian|today/.test(q)) {
-    out = `Today is ${$('heroDate').textContent}. Hijri ${$('hijri').textContent}, Persian ${$('persian').textContent}.`;
-  } else if (/moon/.test(q)) {
-    out = `The moon is a ${$('moonName').textContent.toLowerCase()}, ${$('moonIllum').textContent}.`;
-  } else if (/tasbih|zikr|dhikr/.test(q)) {
-    out = 'Opening the Tasbih of Lady Fatima.'; show('more');
-  } else if (/thank/.test(q)) {
-    out = 'Always at your service, Mohammad.';
-  } else {
-    out = 'I can tell you the time anywhere, prayer times, the Qibla, weather and humidity, Star Trek news, currency and the moon. Try “briefing”.';
-  }
-  $('aiStatus').textContent = 'M.A.L.A. ONLINE · ALL SYSTEMS NOMINAL';
-  say(out);
-}
-$('aiForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('aiInput').value; $('aiInput').value = ''; $('aiInput').blur(); respond(v); });
-$('aiChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) respond(b.textContent); });
-$('reactor').addEventListener('click', () => respond('briefing'));
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (!SR) $('aiMic').style.display = 'none';
-$('aiMic').onclick = () => {
-  const r = new SR(); r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 1;
-  $('aiMic').classList.add('on'); $('aiStatus').textContent = 'LISTENING…'; chime('listen');
-  r.onresult = (e) => { const t = [...e.results].map((x) => x[0].transcript).join(''); $('aiInput').value = t; if (e.results[e.results.length - 1].isFinal) { $('aiInput').value = ''; respond(t); } };
-  r.onerror = (e) => { $('aiStatus').textContent = e.error === 'not-allowed' ? 'MICROPHONE BLOCKED — ALLOW IT IN SETTINGS' : 'DID NOT CATCH THAT'; };
-  r.onend = () => $('aiMic').classList.remove('on');
-  r.start();
-};
-setTimeout(() => {
-  const h = new Date().getHours();
-  say(`${h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}, Mohammad. All systems are online. Tap the core for your briefing, or ask me anything.`, false);
-}, 400);
-
-$('voiceSel').addEventListener('change', (e) => { store.set('voiceName', e.target.value); voice = enVoices.find((v) => v.name === e.target.value) || voice; });
-$('voiceTest').onclick = () => say('Good evening, Mohammad. This is how I sound. Next prayer, weather and Star Trek news are ready when you are.');
-if ('speechSynthesis' in window) pickVoice();
 
 /* ---------------- boot ---------------- */
 const startTab = location.hash.slice(1) || store.get('tab', 'time');
@@ -569,11 +522,18 @@ if (document.getElementById('view-' + startTab)) show(startTab);
 $('locName').textContent = place.name; $('heroCity').textContent = place.name;
 placeKaaba();
 tickClocks();
+tickStardate(); setInterval(tickStardate, 8640);
+renderLight(); renderOccasions(); renderAlt();
+if (store.get('geo', false)) startAlt();
 setInterval(tickClocks, 1000);
 loadWeather();
 setInterval(loadWeather, 10 * 60000);
 if (store.get('geo', false)) locate(false);
 window.addEventListener('resize', placeKaaba);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { tickClocks(); loadWeather(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { stopAlt(); return; }
+  tickClocks(); loadWeather(); renderOccasions();
+  if (store.get('geo', false)) startAlt();
+});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 })();
