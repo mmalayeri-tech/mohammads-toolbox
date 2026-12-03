@@ -1,5 +1,5 @@
 // Offline support: app shell cached, everything else network-first.
-const CACHE = 'toolbox-v13';
+const CACHE = 'toolbox-v14';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png'];
 
 self.addEventListener('install', (e) => {
@@ -12,7 +12,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // APIs go straight to network
   e.respondWith(
-    fetch(e.request).then((res) => {
+    fetch(e.request, { cache: 'no-cache' }).then((res) => { // always revalidate, so page, script and styles never mix versions
+      if (!res.ok) return res;
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy));
       return res;
