@@ -550,7 +550,7 @@ function frame() {
 }
 
 /* ---------------- Wien: live departures Floridsdorf → city ---------------- */
-const TR_API = 'https://oebb.macistry.com/api', FLORIDSDORF = '1192101', PRATERSTERN = '1290201';
+const TR_API = 'https://oebb.macistry.com/api', FLORIDSDORF = '1192101', PRATERSTERN = '1290201', CARABELLIGASSE = '921030';
 let trTimer = null, trTick = null, trData = null;
 async function getJSON(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
@@ -563,7 +563,7 @@ async function loadTransit() {
   $('trStatus').textContent = trData ? 'LIVE · REFRESHING…' : 'CONNECTING…';
   try {
     const [all, city] = await Promise.all([
-      getJSON(`${TR_API}/stops/${FLORIDSDORF}/departures?duration=90&results=100`),
+      getJSON(`${TR_API}/stops/${CARABELLIGASSE}/departures?duration=90&results=40`),
       getJSON(`${TR_API}/stops/${FLORIDSDORF}/departures?duration=90&results=15&direction=${PRATERSTERN}&tram=false&bus=false&subway=false`),
     ]);
     trData = {
