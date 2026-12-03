@@ -21,6 +21,9 @@ function show(view) {
   window.scrollTo({ top: 0 });
   if (view === 'trek') loadNews();
   if (view === 'more') loadRates();
+  if (view === 'prayer') requestAnimationFrame(placeKaaba);
+  if (view === 'gta') loadGta();
+  if (view === 'wien') startTransit(); else if (typeof stopTransit === 'function' && trTimer) stopTransit();
 }
 window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if ($('view-' + v)) show(v); });
 tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.view); });
@@ -29,6 +32,7 @@ $('nextMini').addEventListener('click', () => show('prayer'));
 /* ---------------- clocks ---------------- */
 const ZONES = [
   { city: 'New York', note: 'US East', tz: 'America/New_York' },
+  { city: 'Orlando', note: 'Florida', tz: 'America/New_York' },
   { city: 'London', note: 'UK', tz: 'Europe/London' },
   { city: 'Vienna', note: 'Austria', tz: 'Europe/Vienna' },
   { city: 'Tehran', note: 'Iran', tz: 'Asia/Tehran' },
@@ -58,12 +62,12 @@ const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Vien
 function tickClocks() {
   const now = new Date();
   const hms = { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' };
-  $('heroTime').textContent = fmt(localTz, hms).format(now);
   $('heroDate').textContent = fmt(localTz, { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
   const homeOff = offsetMinutes(localTz, now);
+  heroOffMs = homeOff * 60000;
   ZONES.forEach((z, i) => {
     const el = $('c' + i);
-    el.querySelector('.t').textContent = fmt(z.tz, hms).format(now);
+    zoneOffMs[i] = offsetMinutes(z.tz, now) * 60000;
     const h = +fmt(z.tz, { hour: 'numeric', hourCycle: 'h23' }).format(now);
     el.classList.toggle('night', h < 6 || h >= 20);
     const diff = (offsetMinutes(z.tz, now) - homeOff) / 60;
@@ -180,7 +184,7 @@ function tickPrayer(now) {
   const left = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
   const name = PRAYERS.find((p) => p.k === nx.key).en;
   $('nextName').textContent = `${name} at ${hm(nx.at)}`;
-  $('nextIn').textContent = left;
+  nextAtMs = nx.at.getTime();
   $('nextMiniName').textContent = `${name} ${hm(nx.at)}`;
   $('nextMiniIn').textContent = 'in ' + left;
   const key = nx.key + now.toDateString() + dayOffset + place.lat;
@@ -516,6 +520,97 @@ function renderOccasions() {
   }).join('');
 }
 
+/* ---------------- milliseconds (smooth clocks) ---------------- */
+let heroOffMs = 0, zoneOffMs = [], nextAtMs = 0;
+const twoD = (n) => (n < 10 ? '0' : '') + n;
+function msParts(el) {
+  if (!el._hms) { el.innerHTML = '<span class="hms"></span><span class="ms"></span>'; el._hms = el.firstChild; el._ms = el.lastChild; }
+  return el;
+}
+function paintClock(el, ms) {
+  const d = new Date(ms); msParts(el);
+  el._hms.textContent = `${twoD(d.getUTCHours())}:${twoD(d.getUTCMinutes())}:${twoD(d.getUTCSeconds())}`;
+  el._ms.textContent = '.' + String(d.getUTCMilliseconds()).padStart(3, '0');
+}
+const clockEls = ZONES.map((z, i) => $('c' + i).querySelector('.t'));
+function frame() {
+  if (!document.hidden) {
+    const n = Date.now();
+    if ($('view-time').classList.contains('active')) {
+      paintClock($('heroTime'), n + heroOffMs);
+      clockEls.forEach((el, i) => paintClock(el, n + zoneOffMs[i]));
+    } else if ($('view-prayer').classList.contains('active') && nextAtMs) {
+      const left = Math.max(0, nextAtMs - n), el = msParts($('nextIn'));
+      const s = Math.floor(left / 1000);
+      el._hms.textContent = `${twoD(Math.floor(s / 3600))}:${twoD(Math.floor(s / 60) % 60)}:${twoD(s % 60)}`;
+      el._ms.textContent = '.' + String(left % 1000).padStart(3, '0');
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- Wien: live departures Floridsdorf → city ---------------- */
+const TR_API = 'https://oebb.macistry.com/api', FLORIDSDORF = '1192101', PRATERSTERN = '1290201';
+let trTimer = null, trTick = null, trData = null;
+async function getJSON(url) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+  try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+const depsOf = (x) => (Array.isArray(x) ? x : x.departures || []);
+const lineLabel = (name) => (name || '').replace(/\s*\(.*\)/, '').replace(/^Tram\s*/i, '').replace(/\s+/g, '');
+async function loadTransit() {
+  $('trStatus').textContent = trData ? 'LIVE · REFRESHING…' : 'CONNECTING…';
+  try {
+    const [all, city] = await Promise.all([
+      getJSON(`${TR_API}/stops/${FLORIDSDORF}/departures?duration=90&results=100`),
+      getJSON(`${TR_API}/stops/${FLORIDSDORF}/departures?duration=90&results=15&direction=${PRATERSTERN}&tram=false&bus=false&subway=false`),
+    ]);
+    trData = {
+      t31: depsOf(all).filter((d) => /^Tram\s*31$/i.test((d.line && d.line.name || '').trim()) && /schottenring/i.test(d.direction || '')),
+      s: depsOf(city).filter((d) => d.line && ['suburban', 'regional'].includes(d.line.product)),
+      at: new Date(),
+    };
+    renderTransit();
+  } catch {
+    $('trStatus').textContent = trData ? 'OFFLINE · SHOWING LAST DATA' : 'NO CONNECTION · USE WIENMOBIL';
+    if (!trData) ['dep31', 'depS'].forEach((id) => ($(id).innerHTML = '<li class="lbl">Live data unavailable right now.</li>'));
+  }
+}
+function depRow(d, showPlatform) {
+  const when = new Date(d.when || d.plannedWhen), now = Date.now();
+  const mins = Math.round((when - now) / 60000);
+  const delay = d.delay ? Math.round(d.delay / 60) : 0;
+  const cancelled = d.cancelled === true;
+  const dest = (d.direction || '').replace(/^Wien\s+/, '');
+  const meta = `${hm(new Date(d.plannedWhen || d.when))}${delay > 0 ? ` <em>+${delay}</em>` : ''}${showPlatform && d.platform ? ` · PL. ${esc(d.platform)}` : ''}`;
+  return `<li class="${cancelled ? 'cx' : ''}"><span class="dl">${esc(lineLabel(d.line.name))}</span>` +
+    `<span class="dd">${esc(dest)}<small>${cancelled ? 'CANCELLED' : meta}</small></span>` +
+    `<span class="dc">${cancelled ? '✕' : mins <= 0 ? 'NOW' : mins + '′'}</span></li>`;
+}
+function renderTransit() {
+  if (!trData) return;
+  const fresh = (d) => new Date(d.when || d.plannedWhen) > Date.now() - 30000;
+  const t = trData.t31.filter(fresh).slice(0, 5), s = trData.s.filter(fresh).slice(0, 6);
+  $('dep31').innerHTML = t.length ? t.map((d) => depRow(d, false)).join('') : '<li class="lbl">No tram 31 in the next 90 minutes.</li>';
+  $('depS').innerHTML = s.length ? s.map((d) => depRow(d, true)).join('') : '<li class="lbl">No trains in the next 90 minutes.</li>';
+  $('trStatus').textContent = 'LIVE · UPDATED ' + trData.at.toLocaleTimeString('en-GB', { hour12: false });
+}
+function startTransit() {
+  if (trTimer) return;
+  loadTransit();
+  trTimer = setInterval(loadTransit, 30000);
+  trTick = setInterval(renderTransit, 10000);
+}
+function stopTransit() { clearInterval(trTimer); clearInterval(trTick); trTimer = trTick = null; }
+
+/* ---------------- GTA VI map ---------------- */
+function loadGta() {
+  const f = $('gtaFrame'); if (f.dataset.on) return; f.dataset.on = '1';
+  f.innerHTML = '<iframe src="https://map.stateofleonida.net/en/" title="GTA VI map of Leonida" allow="fullscreen" referrerpolicy="no-referrer"></iframe>';
+}
+$('gtaLoad').onclick = loadGta;
+
 /* ---------------- boot ---------------- */
 const startTab = location.hash.slice(1) || store.get('tab', 'time');
 if (document.getElementById('view-' + startTab)) show(startTab);
@@ -526,12 +621,14 @@ tickStardate(); setInterval(tickStardate, 8640);
 renderLight(); renderOccasions(); renderAlt();
 if (store.get('geo', false)) startAlt();
 setInterval(tickClocks, 1000);
+requestAnimationFrame(frame);
 loadWeather();
 setInterval(loadWeather, 10 * 60000);
 if (store.get('geo', false)) locate(false);
 window.addEventListener('resize', placeKaaba);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { stopAlt(); return; }
+  if (document.hidden) { stopAlt(); stopTransit(); return; }
+  if ($('view-wien').classList.contains('active')) startTransit();
   tickClocks(); loadWeather(); renderOccasions();
   if (store.get('geo', false)) startAlt();
 });

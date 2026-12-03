@@ -92,19 +92,6 @@
         <span id="prayerDate" class="lbl">TODAY</span>
         <button class="pill-btn c-lilac" id="nextDay">NEXT ▶</button>
       </div>
-      <h2>NOTIFICATIONS</h2>
-      <div class="panel c-gold notify">
-        <p class="ntxt">Get an iPhone alert at every prayer time (Imsak too in Ramadan), and the evening before each occasion.</p>
-        <a class="pill-btn c-gold wide" href="webcal://mmalayeri-tech.github.io/mohammads-toolbox/prayers.ics">SUBSCRIBE · PRAYER ALERTS</a>
-        <p class="fine">After subscribing: <b>Settings → Apps → Calendar → Calendar Accounts → Subscribed Calendars → Prayer Times</b> → turn <b>Remove Alerts</b> OFF. Morning summary for the Shortcuts app: <a href="data/today.txt" style="color:var(--blue)">data/today.txt</a></p>
-      </div>
-      <h2>UPCOMING OCCASIONS</h2>
-      <ul class="panel c-red list occasions" id="occasions"></ul>
-      <p class="fine">Prayer method: Jafari / Leva Institute Qum — Fajr 16°, Maghrib 4°, Isha 14°, Imsak 10 min before Fajr, midnight = middle of sunset→Fajr. Calculated on your phone. Occasion dates follow the Umm al-Qura calendar; moon sighting in Iran or Iraq can differ by a day.</p>
-    </section>
-
-    <!-- ============ QIBLA ============ -->
-    <section id="view-qibla" class="view" aria-label="Qibla compass">
       <h2>QIBLA BEARING</h2>
       <div class="panel c-blue qibla-card">
         <div class="compass" id="compass">
@@ -125,6 +112,16 @@
         <button class="pill-btn c-orange wide" id="compassBtn">START COMPASS</button>
       </div>
       <p class="fine">Keep the phone flat and away from magnets or metal. If it seems off, wave the phone in a figure-8 to calibrate.</p>
+
+      <h2>NOTIFICATIONS</h2>
+      <div class="panel c-gold notify">
+        <p class="ntxt">Get an iPhone alert at every prayer time (Imsak too in Ramadan), and the evening before each occasion.</p>
+        <a class="pill-btn c-gold wide" href="webcal://mmalayeri-tech.github.io/mohammads-toolbox/prayers.ics">SUBSCRIBE · PRAYER ALERTS</a>
+        <p class="fine">After subscribing: <b>Settings → Apps → Calendar → Calendar Accounts → Subscribed Calendars → Prayer Times</b> → turn <b>Remove Alerts</b> OFF. Morning summary for the Shortcuts app: <a href="data/today.txt" style="color:var(--blue)">data/today.txt</a></p>
+      </div>
+      <h2>UPCOMING OCCASIONS</h2>
+      <ul class="panel c-red list occasions" id="occasions"></ul>
+      <p class="fine">Prayer method: Jafari / Leva Institute Qum — Fajr 16°, Maghrib 4°, Isha 14°, Imsak 10 min before Fajr, midnight = middle of sunset→Fajr. Calculated on your phone. Occasion dates follow the Umm al-Qura calendar; moon sighting in Iran or Iraq can differ by a day.</p>
     </section>
 
     <!-- ============ WEATHER ============ -->
@@ -181,6 +178,35 @@
       <ul class="news" id="news"><li class="lbl">LOADING…</li></ul>
     </section>
 
+    <!-- ============ WIEN TRANSIT ============ -->
+    <section id="view-wien" class="view" aria-label="Vienna transit">
+      <h2>FLORIDSDORF → CITY</h2>
+      <div class="lbl live"><span class="dot"></span><span id="trStatus">CONNECTING…</span></div>
+      <div class="panel c-red transit">
+        <h3>STRASSENBAHN 31 → SCHOTTENRING</h3>
+        <ul class="deps" id="dep31"><li class="lbl">–</li></ul>
+      </div>
+      <div class="panel c-blue transit">
+        <h3>S-BAHN → PRATERSTERN · CITY</h3>
+        <ul class="deps" id="depS"><li class="lbl">–</li></ul>
+      </div>
+      <a class="pill-btn c-orange wide" href="https://www.wienerlinien.at/wienmobil" target="_blank" rel="noopener">OPEN WIENMOBIL ↗</a>
+      <p class="fine">Live departures from Floridsdorf station (tram stop at the station and S-Bahn platforms), including delays. Refreshes every 30 seconds while this tab is open. Data: ÖBB / VAO timetable via the free <a href="https://oebb.macistry.com" target="_blank" rel="noopener" style="color:var(--blue)">oebb.macistry.com</a> service.</p>
+    </section>
+
+    <!-- ============ GTA VI ============ -->
+    <section id="view-gta" class="view" aria-label="GTA 6 map">
+      <h2>LEONIDA · GTA VI MAP</h2>
+      <div class="panel c-purple gta">
+        <div class="gta-frame" id="gtaFrame"><button class="pill-btn c-purple" id="gtaLoad">LOAD MAP</button></div>
+        <div class="row">
+          <a class="pill-btn c-purple" href="https://map.stateofleonida.net/" target="_blank" rel="noopener">FULL SCREEN ↗</a>
+          <a class="pill-btn c-lilac" href="https://www.gtaboss.gg/gta-6/map" target="_blank" rel="noopener">GTABOSS MAP ↗</a>
+        </div>
+      </div>
+      <p class="fine">Fan-made, Google-Maps-style map of Leonida and Vice City by the State of Leonida community (pinch to zoom, drag to pan). The GTABoss map lists collectibles and locations. Not affiliated with Rockstar Games.</p>
+    </section>
+
     <!-- ============ MORE ============ -->
     <section id="view-more" class="view" aria-label="More tools">
       <h2>TASBIH OF LADY FATIMA (S.A.)</h2>
@@ -214,10 +240,11 @@
 <nav class="tabs" id="tabs">
   <button data-view="time" class="c-orange active"><i>01</i>TIME</button>
   <button data-view="prayer" class="c-lilac"><i>02</i>PRAYER</button>
-  <button data-view="qibla" class="c-blue"><i>03</i>QIBLA</button>
-  <button data-view="weather" class="c-peach"><i>04</i>WEATHER</button>
+  <button data-view="weather" class="c-peach"><i>03</i>WEATHER</button>
+  <button data-view="wien" class="c-red"><i>04</i>WIEN</button>
   <button data-view="trek" class="c-gold"><i>05</i>TREK</button>
-  <button data-view="more" class="c-red"><i>06</i>MORE</button>
+  <button data-view="gta" class="c-purple"><i>06</i>GTA VI</button>
+  <button data-view="more" class="c-blue"><i>07</i>MORE</button>
 </nav>
 
 <script src="app.js"></script>
