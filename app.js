@@ -550,7 +550,7 @@ function frame() {
 }
 
 /* ---------------- Wien: tram 31 Carabelligasse ⇄ Floridsdorf + closest tram stop ---------------- */
-const TR_API = 'https://oebb.macistry.com/api', CARABELLIGASSE = '921030', FLORIDSDORF_31 = '921198';
+const TR_API = 'https://oebb.macistry.com/api', CARABELLIGASSE = '921030', FL_MARKT = '921019', FLORIDSDORF = '1192101', PRATERSTERN = '1290201';
 const TRAM_ONLY = 'tram=true&bus=false&subway=false&suburban=false&regional=false&national=false&nationalExpress=false&interregional=false&ferry=false&onCall=false';
 let trTimer = null, trTick = null, trData = null, near = null, nearPos = null;
 async function getJSON(url) {
@@ -566,12 +566,13 @@ const journeys = (from, to) => getJSON(`${TR_API}/journeys?from=${from}&to=${to}
 async function loadTransit() {
   $('trStatus').textContent = trData ? 'LIVE · REFRESHING…' : 'CONNECTING…';
   try {
-    const [to, back] = await Promise.all([journeys(CARABELLIGASSE, FLORIDSDORF_31), journeys(FLORIDSDORF_31, CARABELLIGASSE)]);
-    trData = { to, back, at: new Date() };
+    const [to, back] = await Promise.all([journeys(CARABELLIGASSE, FL_MARKT), journeys(FL_MARKT, CARABELLIGASSE)]);
+    const city = await getJSON(`${TR_API}/stops/${FLORIDSDORF}/departures?duration=90&results=15&direction=${PRATERSTERN}&tram=false&bus=false&subway=false`).catch(() => null);
+    trData = { to, back, s: city ? depsOf(city).filter((d) => d.line && ['suburban', 'regional'].includes(d.line.product)) : (trData && trData.s) || [], at: new Date() };
     renderTransit();
   } catch {
     $('trStatus').textContent = trData ? 'OFFLINE · SHOWING LAST DATA' : 'NO CONNECTION · USE WIENMOBIL';
-    if (!trData) ['depTo', 'depBack'].forEach((id) => ($(id).innerHTML = '<li class="lbl">Live data unavailable right now.</li>'));
+    if (!trData) ['depTo', 'depBack', 'depS'].forEach((id) => ($(id).innerHTML = '<li class="lbl">Live data unavailable right now.</li>'));
   }
   if (near) loadNearDeps();
 }
@@ -584,9 +585,9 @@ function legRow(l) {
     `<span class="dd">${esc(stopName(l.direction) || 'Tram 31')}<small>${cx ? 'CANCELLED' : meta}</small></span>` +
     `<span class="dc">${cx ? '✕' : minsLabel(dep)}</span></li>`;
 }
-function depRow(d) {
+function depRow(d, showPlatform) {
   const when = new Date(d.when || d.plannedWhen), delay = d.delay ? Math.round(d.delay / 60) : 0, cx = d.cancelled === true;
-  const meta = `${hm(new Date(d.plannedWhen || d.when))}${delay > 0 ? ` <em>+${delay}</em>` : ''}`;
+  const meta = `${hm(new Date(d.plannedWhen || d.when))}${delay > 0 ? ` <em>+${delay}</em>` : ''}${showPlatform && d.platform ? ` · PL. ${esc(d.platform)}` : ''}`;
   return `<li class="${cx ? 'cx' : ''}"><span class="dl">${esc(lineLabel(d.line.name))}</span>` +
     `<span class="dd">${esc(stopName(d.direction))}<small>${cx ? 'CANCELLED' : meta}</small></span>` +
     `<span class="dc">${cx ? '✕' : minsLabel(when)}</span></li>`;
@@ -598,11 +599,13 @@ function renderTransit() {
     const back = trData.back.filter((l) => fresh(l.departure || l.plannedDeparture)).slice(0, 4);
     $('depTo').innerHTML = to.length ? to.map(legRow).join('') : '<li class="lbl">No tram 31 in the next hour.</li>';
     $('depBack').innerHTML = back.length ? back.map(legRow).join('') : '<li class="lbl">No tram 31 in the next hour.</li>';
+    const sb = trData.s.filter((d) => fresh(d.when || d.plannedWhen)).slice(0, 5);
+    $('depS').innerHTML = sb.length ? sb.map((d) => depRow(d, true)).join('') : '<li class="lbl">No trains in the next 90 minutes.</li>';
     $('trStatus').textContent = 'LIVE · UPDATED ' + trData.at.toLocaleTimeString('en-GB', { hour12: false });
   }
   if (near && near.deps) {
     const d = near.deps.filter((x) => fresh(x.when || x.plannedWhen)).slice(0, 6);
-    $('depNear').innerHTML = d.length ? d.map(depRow).join('') : '<li class="lbl">No trams from this stop in the next hour.</li>';
+    $('depNear').innerHTML = d.length ? d.map((x) => depRow(x)).join('') : '<li class="lbl">No trams from this stop in the next hour.</li>';
   }
 }
 /* closest tram stop to the phone's position */
