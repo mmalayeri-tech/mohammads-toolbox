@@ -17,6 +17,7 @@ const tabs = $('tabs');
 function show(view) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
   tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  document.body.classList.toggle('compact', view !== 'time');
   store.set('tab', view);
   window.scrollTo({ top: 0 });
   if (view === 'trek') loadNews();
