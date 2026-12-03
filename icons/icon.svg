@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#000"/>
+  <!-- top-left elbow -->
+  <path d="M70 280 A210 210 0 0 1 280 70 L700 70 L700 200 L340 200 A90 90 0 0 0 250 290 L250 520 L70 520 Z" fill="#ff9900"/>
+  <!-- top bar segments -->
+  <rect x="716" y="70" width="70" height="130" fill="#99ccff"/>
+  <path d="M802 70 L889 70 A65 65 0 0 1 889 200 L802 200 Z" fill="#cc99cc"/>
+  <!-- left rail blocks -->
+  <rect x="70" y="536" width="180" height="150" fill="#cc99cc"/>
+  <rect x="70" y="702" width="180" height="90" fill="#ff9966"/>
+  <path d="M70 808 L250 808 L250 954 L160 954 A90 90 0 0 1 70 864 Z" fill="#99ccff"/>
+  <!-- rail numbers -->
+  <g font-family="Avenir Next Condensed, Helvetica Neue, Arial Narrow, sans-serif" font-weight="700" font-size="44" fill="#000" text-anchor="end">
+    <text x="236" y="506">01</text><text x="236" y="672">47</text><text x="236" y="780">1701</text>
+  </g>
+  <!-- title -->
+  <text x="954" y="470" text-anchor="end" font-family="Avenir Next Condensed, Helvetica Neue, Arial Narrow, sans-serif" font-weight="700" font-size="300" fill="#ff9900" letter-spacing="6">M·T</text>
+  <text x="954" y="572" text-anchor="end" font-family="Avenir Next Condensed, Helvetica Neue, Arial Narrow, sans-serif" font-weight="600" font-size="92" fill="#ffcc99" letter-spacing="16">TOOLBOX</text>
+  <!-- readout pills -->
+  <rect x="300" y="650" width="380" height="60" rx="30" fill="#cc99cc"/>
+  <rect x="696" y="650" width="258" height="60" rx="30" fill="#ff9900"/>
+  <rect x="300" y="730" width="230" height="60" rx="30" fill="#ff9966"/>
+  <rect x="546" y="730" width="408" height="60" rx="30" fill="#99ccff"/>
+  <rect x="300" y="810" width="300" height="60" rx="30" fill="#cc6666"/>
+  <rect x="616" y="810" width="160" height="60" rx="30" fill="#ffaa00"/>
+  <rect x="792" y="810" width="162" height="60" rx="30" fill="#cc99cc"/>
+  <!-- bottom bar -->
+  <rect x="300" y="894" width="420" height="60" fill="#ff9900"/>
+  <path d="M736 894 L924 894 A30 30 0 0 1 924 954 L736 954 Z" fill="#ffcc99"/>
+</svg>
