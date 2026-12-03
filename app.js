@@ -75,8 +75,6 @@ function tickClocks() {
     if (hijriFmt) $('hijri').textContent = hijriFmt.format(now).replace(' AH', '') + ' AH';
     if (persianFmt) $('persian').textContent = persianFmt.format(now).replace(' AP', '') + ' SH';
     $('hijri').dataset.done = 1;
-    const hr = now.getHours();
-    $('greeting').textContent = (hr < 5 ? 'Good night' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + ', Mohammad';
   }
   tickPrayer(now);
 }
@@ -428,9 +426,42 @@ function convert() {
 
 /* ---------------- M.A.L.A. assistant ---------------- */
 let voiceOn = store.get('voice', true), voice = null, typer = null;
+// Rank voices so the most natural one wins (iPhone Premium/Enhanced/Siri, Edge "Natural", Chrome Google).
+function voiceScore(v) {
+  const n = v.name + ' ' + v.voiceURI; let sc = 0;
+  if (/premium/i.test(n)) sc += 100;
+  if (/natural|neural/i.test(n)) sc += 95;
+  if (/siri/i.test(n)) sc += 85;
+  if (/enhanced/i.test(n)) sc += 70;
+  if (/google/i.test(n)) sc += 40;
+  if (/\b(Ava|Zoe|Evan|Nathan|Serena|Jamie|Samantha|Daniel|Aria|Jenny|Guy|Sonia|Ryan)\b/i.test(n)) sc += 10;
+  if (/en-(US|GB)/i.test(v.lang)) sc += 5;
+  if (/compact|eloquence|Albert|Bad News|Good News|Bahh|Hysterical|Pipe Organ|Bells|Boing|Bubbles|Cellos|Wobble|Zarvox|Trinoids|Whisper|Jester|Organ|Superstar|Ralph|Fred|Junior|Kathy|Grandma|Grandpa|Rocko|Shelley|Flo|Reed|Sandy|Eddy/i.test(n)) sc -= 200;
+  return sc;
+}
+let enVoices = [];
 function pickVoice() {
-  const vs = speechSynthesis.getVoices();
-  voice = vs.find((v) => /Daniel|Arthur|Oliver/i.test(v.name) && /en-GB/i.test(v.lang)) || vs.find((v) => /en-GB/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
+  enVoices = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang) && voiceScore(v) > -100).sort((a, b) => voiceScore(b) - voiceScore(a));
+  const saved = store.get('voiceName', '');
+  voice = enVoices.find((v) => v.name === saved) || enVoices[0] || null;
+  const sel = $('voiceSel'); if (!sel) return;
+  sel.innerHTML = enVoices.map((v) => `<option value="${esc(v.name)}" ${voice && v.name === voice.name ? 'selected' : ''}>${esc(v.name)} · ${v.lang}</option>`).join('') || '<option>No voices found</option>';
+  $('voiceTip').style.display = enVoices.some((v) => /premium|enhanced|siri|natural|neural/i.test(v.name + v.voiceURI)) ? 'none' : 'block';
+}
+/* soft UI chime (Web Audio, no files) */
+let actx = null;
+function chime(kind = 'answer') {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const notes = kind === 'listen' ? [660, 990] : [880, 1320];
+    notes.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.09;
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.08, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.4);
+    });
+  } catch {}
 }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 $('aiMute').textContent = voiceOn ? '🔊' : '🔇';
@@ -440,11 +471,17 @@ function say(text, speak = true) {
   const el = $('aiSay'); clearInterval(typer); el.textContent = ''; let i = 0;
   $('reactor').classList.add('talking');
   typer = setInterval(() => { el.textContent = text.slice(0, ++i); if (i >= text.length) { clearInterval(typer); setTimeout(() => $('reactor').classList.remove('talking'), 600); } }, 14);
+  if (speak) chime();
   if (speak && voiceOn && 'speechSynthesis' in window) {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/[•·]/g, ',').replace(/°C?/g, ' degrees').replace(/%/g, ' percent'));
-    if (voice) u.voice = voice; u.rate = 1.02; u.pitch = 0.95;
-    speechSynthesis.speak(u);
+    const clean = text.replace(/[•·]/g, '. ').replace(/°C?/g, ' degrees').replace(/%/g, ' percent').replace(/M\.A\.L\.A\./g, 'Mala');
+    // short sentences sound smoother and avoid iOS cutting long speech off
+    (clean.match(/[^.!?]+[.!?]*/g) || [clean]).forEach((part, i) => {
+      const u = new SpeechSynthesisUtterance(part.trim());
+      if (voice) { u.voice = voice; u.lang = voice.lang; }
+      u.rate = 1.0; u.pitch = 1.0;
+      setTimeout(() => speechSynthesis.speak(u), i ? 0 : 380);
+    });
   }
 }
 const left = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} hour${m >= 120 ? 's' : ''} ${m % 60} minutes`; };
@@ -511,7 +548,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (!SR) $('aiMic').style.display = 'none';
 $('aiMic').onclick = () => {
   const r = new SR(); r.lang = 'en-US'; r.interimResults = true; r.maxAlternatives = 1;
-  $('aiMic').classList.add('on'); $('aiStatus').textContent = 'LISTENING…';
+  $('aiMic').classList.add('on'); $('aiStatus').textContent = 'LISTENING…'; chime('listen');
   r.onresult = (e) => { const t = [...e.results].map((x) => x[0].transcript).join(''); $('aiInput').value = t; if (e.results[e.results.length - 1].isFinal) { $('aiInput').value = ''; respond(t); } };
   r.onerror = (e) => { $('aiStatus').textContent = e.error === 'not-allowed' ? 'MICROPHONE BLOCKED — ALLOW IT IN SETTINGS' : 'DID NOT CATCH THAT'; };
   r.onend = () => $('aiMic').classList.remove('on');
@@ -521,6 +558,10 @@ setTimeout(() => {
   const h = new Date().getHours();
   say(`${h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}, Mohammad. All systems are online. Tap the core for your briefing, or ask me anything.`, false);
 }, 400);
+
+$('voiceSel').addEventListener('change', (e) => { store.set('voiceName', e.target.value); voice = enVoices.find((v) => v.name === e.target.value) || voice; });
+$('voiceTest').onclick = () => say('Good evening, Mohammad. This is how I sound. Next prayer, weather and Star Trek news are ready when you are.');
+if ('speechSynthesis' in window) pickVoice();
 
 /* ---------------- boot ---------------- */
 const startTab = location.hash.slice(1) || store.get('tab', 'time');
