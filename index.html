@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 
@@ -195,15 +195,13 @@
         <h3>S-BAHN · FLORIDSDORF → PRATERSTERN</h3>
         <ul class="deps" id="depS"><li class="lbl">–</li></ul>
       </div>
-      <div class="panel c-blue transit">
-        <h3>CLOSEST TRAM STOP</h3>
-        <div id="nearStop" class="near"><span class="lbl">Finding your location…</span></div>
-        <ul class="deps" id="depNear"></ul>
-        <button class="pill-btn c-blue wide" id="nearBtn" type="button">FIND AGAIN ⌖</button>
-      </div>
+      <h2>NEAR YOU · LIVE</h2>
+      <div class="lbl" id="nearStatus">Finding your location…</div>
+      <div id="nearList"></div>
+      <button class="pill-btn c-blue wide" id="nearBtn" type="button">FIND AGAIN ⌖</button>
       <a class="pill-btn c-purple wide" id="nenajBtn" href="https://maps.nenaj.at/wien#map=15.29/48.288461/16.414083/-22/56&amp;show=ubahn,fernbahnhof" target="_blank" rel="noopener">LIVE MAP · NENAJ.AT ↗</a>
       <a class="pill-btn c-orange wide" href="https://www.wienerlinien.at/wienmobil" target="_blank" rel="noopener">OPEN WIENMOBIL ↗</a>
-      <p class="fine">Tram 31 between Brünner Straße/Carabelligasse and Floridsdorfer Markt: departure → arrival, with live delays. S-Bahn: trains from Floridsdorf station to Praterstern with platform. The closest tram stop uses your iPhone's location. Refreshes every 30 seconds while this tab is open. The nenaj.at map can't be shown inside other sites (the site blocks it), so it opens in Safari, centred on your closest stop. Data: ÖBB / VAO via <a href="https://oebb.macistry.com" target="_blank" rel="noopener" style="color:var(--blue)">oebb.macistry.com</a>.</p>
+      <p class="fine">Tram 31 between Brünner Straße/Carabelligasse and Floridsdorfer Markt: departure → arrival, with live delays. S-Bahn: trains from Floridsdorf station to Praterstern with platform. NEAR YOU shows the closest train station, U-Bahn, tram and bus stop to your iPhone's location, each with its next departures. Refreshes every 30 seconds while this tab is open. The nenaj.at map can't be shown inside other sites (the site blocks it), so it opens in Safari, centred on your closest stop. Data: ÖBB / VAO via <a href="https://oebb.macistry.com" target="_blank" rel="noopener" style="color:var(--blue)">oebb.macistry.com</a>.</p>
     </section>
 
     <!-- ============ MORE ============ -->
@@ -264,6 +262,6 @@ window.addEventListener('error', function () {
   } catch (e) {}
 });
 </script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

@@ -582,7 +582,7 @@ async function getJSON(url) {
   finally { clearTimeout(t); }
 }
 const depsOf = (x) => (Array.isArray(x) ? x : x.departures || []);
-const lineLabel = (name) => (name || '').replace(/\s*\(.*\)/, '').replace(/^Tram\s*/i, '').replace(/\s+/g, '');
+const lineLabel = (name) => (name || '').replace(/\s*\(.*\)/, '').replace(/^(Tram|Bus|U-Bahn|Straßenbahn)\s*/i, '').replace(/\s+/g, '');
 const stopName = (n) => (n || '').replace(/^Wien\s+/, '');
 const journeys = (from, to) => getJSON(`${TR_API}/journeys?from=${from}&to=${to}&results=6&${TRAM_ONLY}&remarks=false&stopovers=false`)
   .then((j) => (j.journeys || []).filter((x) => x.legs.length === 1 && /31/.test(x.legs[0].line && x.legs[0].line.name || '')).map((x) => x.legs[0]));
@@ -626,43 +626,62 @@ function renderTransit() {
     $('depS').innerHTML = sb.length ? sb.map((d) => depRow(d, true)).join('') : '<li class="lbl">No trains in the next 90 minutes.</li>';
     $('trStatus').textContent = 'LIVE · UPDATED ' + trData.at.toLocaleTimeString('en-GB', { hour12: false });
   }
-  if (near && near.deps) {
-    const d = near.deps.filter((x) => fresh(x.when || x.plannedWhen)).slice(0, 6);
-    $('depNear').innerHTML = d.length ? d.map((x) => depRow(x)).join('') : '<li class="lbl">No trams from this stop in the next hour.</li>';
-  }
+  renderNear();
 }
-/* closest tram stop to the phone's position */
+/* closest train / U-Bahn / tram / bus stop to the phone's position, each with live departures */
+const ALL_PRODUCTS = ['suburban', 'regional', 'national', 'nationalExpress', 'interregional', 'subway', 'tram', 'bus', 'ferry', 'onCall'];
+const MODES = [
+  { key: 'train', label: 'S-BAHN · TRAIN', c: 'c-purple', products: ['suburban', 'regional', 'national', 'nationalExpress', 'interregional'] },
+  { key: 'subway', label: 'U-BAHN', c: 'c-orange', products: ['subway'] },
+  { key: 'tram', label: 'TRAM', c: 'c-red', products: ['tram'] },
+  { key: 'bus', label: 'BUS', c: 'c-blue', products: ['bus'] },
+];
+const onlyProducts = (list) => ALL_PRODUCTS.map((p) => `${p}=${list.includes(p)}`).join('&');
+const cleanStop = (n) => stopName(n).replace(/\s*\((Straßenbahn|U\d+)\)/, '');
 function findNear() {
-  if (!navigator.geolocation) { $('nearStop').innerHTML = '<span class="lbl">Location not available on this device.</span>'; return; }
-  $('nearStop').innerHTML = '<span class="lbl">Finding your location…</span>';
+  if (!navigator.geolocation) { $('nearStatus').textContent = 'Location not available on this device.'; return; }
+  $('nearStatus').textContent = 'Finding your location…';
   navigator.geolocation.getCurrentPosition(async (pos) => {
     nearPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
     try {
-      const list = await getJSON(`${TR_API}/locations/nearby?latitude=${nearPos.lat.toFixed(5)}&longitude=${nearPos.lon.toFixed(5)}&results=15&distance=3000&linesOfStops=false`);
-      const trams = (list || []).filter((s) => s.products && s.products.tram).sort((a, b) => a.distance - b.distance);
-      if (!trams.length) { near = null; $('nearStop').innerHTML = '<span class="lbl">No tram stop within 3 km.</span>'; $('depNear').innerHTML = ''; return; }
-      near = { stop: trams[0], others: trams.slice(1, 3) };
-      renderNearStop(); loadNearDeps();
-    } catch { $('nearStop').innerHTML = '<span class="lbl">Could not load nearby stops right now.</span>'; }
+      const list = await getJSON(`${TR_API}/locations/nearby?latitude=${nearPos.lat.toFixed(5)}&longitude=${nearPos.lon.toFixed(5)}&results=250&distance=5000&linesOfStops=false`);
+      const stops = (list || []).filter((s) => s.products).sort((a, b) => a.distance - b.distance);
+      const groups = MODES.map((m) => ({ ...m, stop: stops.find((s) => m.products.some((p) => s.products[p])) })).filter((g) => g.stop);
+      if (!groups.length) { near = null; $('nearStatus').textContent = 'No stops within 5 km.'; $('nearList').innerHTML = ''; return; }
+      near = { groups };
+      const first = groups.find((g) => g.key === 'train') || groups[0], loc = first.stop.location || {};
+      if (loc.latitude) $('nenajBtn').href = `https://maps.nenaj.at/wien#map=15.5/${loc.latitude}/${loc.longitude}/0/0&show=ubahn,fernbahnhof`;
+      $('nearStatus').textContent = 'CLOSEST STOP OF EACH KIND · LIVE';
+      renderNear(); loadNearDeps();
+    } catch { $('nearStatus').textContent = 'Could not load nearby stops right now.'; }
   }, () => {
-    $('nearStop').innerHTML = '<span class="lbl">Location is off. Allow it in Settings → Privacy → Location Services → Safari Websites, then tap FIND AGAIN.</span>';
+    $('nearStatus').textContent = 'Location is off. Allow it in Settings → Privacy → Location Services → Safari Websites, then tap FIND AGAIN.';
   }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }
-function renderNearStop() {
-  const s = near.stop, loc = s.location || {}, walk = Math.max(1, Math.round(s.distance / 80));
-  const maps = `https://maps.apple.com/?daddr=${loc.latitude},${loc.longitude}&dirflg=w`;
-  $('nearStop').innerHTML = `<div class="near-name">${esc(stopName(s.name).replace(/\s*\(Straßenbahn\)/, ''))}</div>` +
-    `<div class="near-meta">${s.distance} M · ~${walk} MIN WALK · <a href="${maps}" target="_blank" rel="noopener">DIRECTIONS ↗</a></div>` +
-    (near.others.length ? `<div class="near-also">ALSO: ${near.others.map((o) => `${esc(stopName(o.name).replace(/\s*\(Straßenbahn\)/, ''))} ${o.distance} m`).join(' · ')}</div>` : '');
-  if (loc.latitude) $('nenajBtn').href = `https://maps.nenaj.at/wien#map=16.5/${loc.latitude}/${loc.longitude}/0/0&show=ubahn,fernbahnhof`;
+function renderNear() {
+  if (!near) return;
+  const fresh = (d) => new Date(d.when || d.plannedWhen) > Date.now() - 30000;
+  $('nearList').innerHTML = near.groups.map((g) => {
+    const s = g.stop, loc = s.location || {}, walk = Math.max(1, Math.round(s.distance / 80));
+    const maps = `https://maps.apple.com/?daddr=${loc.latitude},${loc.longitude}&dirflg=w`;
+    const deps = g.deps ? g.deps.filter(fresh).slice(0, 4) : null;
+    const dist = s.distance >= 1000 ? (s.distance / 1000).toFixed(1) + ' KM' : s.distance + ' M';
+    return `<div class="panel ${g.c} transit"><h3>${g.label}</h3>` +
+      `<div class="near"><div class="near-name">${esc(cleanStop(s.name))}</div>` +
+      `<div class="near-meta">${dist} · ~${walk} MIN WALK · <a href="${maps}" target="_blank" rel="noopener">DIRECTIONS ↗</a></div></div>` +
+      `<ul class="deps">${deps === null ? '<li class="lbl">Loading…</li>' : g.err ? '<li class="lbl">Departures unavailable right now.</li>'
+        : deps.length ? deps.map((d) => depRow(d, g.key === 'train' || g.key === 'subway')).join('') : '<li class="lbl">Nothing in the next hour.</li>'}</ul></div>`;
+  }).join('');
 }
 async function loadNearDeps() {
   if (!near) return;
-  try {
-    const r = await getJSON(`${TR_API}/stops/${near.stop.id}/departures?duration=60&results=20&${TRAM_ONLY}`);
-    near.deps = depsOf(r).filter((d) => d.line && d.line.product === 'tram');
-    renderTransit();
-  } catch { if (!near.deps) $('depNear').innerHTML = '<li class="lbl">Departures unavailable right now.</li>'; }
+  await Promise.all(near.groups.map(async (g) => {
+    try {
+      const r = await getJSON(`${TR_API}/stops/${g.stop.id}/departures?duration=60&results=20&${onlyProducts(g.products)}`);
+      g.deps = depsOf(r).filter((d) => d.line && g.products.includes(d.line.product)); g.err = false;
+    } catch { g.err = !g.deps; }
+  }));
+  renderNear();
 }
 $('nearBtn').onclick = findNear;
 function startTransit() {
