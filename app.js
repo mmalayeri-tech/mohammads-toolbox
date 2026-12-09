@@ -349,7 +349,8 @@ const LAYERS = {
 };
 const AP_MODES = { autopilot: 'AP', vnav: 'VNAV', lnav: 'LNAV', althold: 'ALT HOLD', approach: 'APPR', tcas: 'TCAS' };
 let flTimer = null, flData = [], flFeed = '', flAt = 0, flSel = null, flMap = null, flLayer = null, flTrailLayer = null, flBase = null, flWx = null;
-let flMarkers = new Map(), flTrails = new Map(), flBusy = false, flText = '';
+let flMarkers = new Map(), flTrails = new Map(), flBusy = false, flText = '', flRouteLayer = null, flRouteFor = '';
+const traceCache = new Map(); let flPathNote = '';
 let flFilter = store.get('flFilter', 'all'), flRange = store.get('flRange', 100);
 const flOpt = Object.assign({ labels: true, trails: false, wx: false, follow: true, layer: 'dark' }, store.get('flOpt', {}));
 const flZoom = () => (flRange <= 25 ? 10 : flRange <= 50 ? 9 : flRange <= 100 ? 8 : 7);
@@ -378,6 +379,69 @@ function elevation(a) { // angle above the horizon from where you stand (earth c
   const d = a.km * 1000, h = (a.alt_geom ?? a.alt_baro) * 0.3048 - (store.get('altM', 170) || 0) - (d * d) / (2 * 6371000 * 1.17);
   return Math.atan2(h, d) / RAD;
 }
+function greatCircle(a, b, n = 64) { // points along the shortest path over the globe
+  const [la1, lo1, la2, lo2] = [a[0] * RAD, a[1] * RAD, b[0] * RAD, b[1] * RAD];
+  const d = 2 * Math.asin(Math.sqrt(Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2));
+  if (d < 1e-6) return [a, b];
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const f = i / n, A = Math.sin((1 - f) * d) / Math.sin(d), B = Math.sin(f * d) / Math.sin(d);
+    const x = A * Math.cos(la1) * Math.cos(lo1) + B * Math.cos(la2) * Math.cos(lo2);
+    const y = A * Math.cos(la1) * Math.sin(lo1) + B * Math.cos(la2) * Math.sin(lo2);
+    const z = A * Math.sin(la1) + B * Math.sin(la2);
+    out.push([Math.atan2(z, Math.hypot(x, y)) / RAD, Math.atan2(y, x) / RAD]);
+  }
+  return out;
+}
+async function traceOf(hex) { // today's full flown path from the open adsb.lol archive (if the browser may read it)
+  if (traceCache.has(hex) && Date.now() - traceCache.get(hex).at < 60000) return traceCache.get(hex).pts;
+  let pts = null;
+  try {
+    const r = await fetch(`https://globe.adsb.lol/data/traces/${hex.slice(-2)}/trace_full_${hex}.json`, { cache: 'no-store' });
+    if (r.ok) {
+      const j = await r.json(), t0 = j.timestamp;
+      const all = (j.trace || []).filter((p) => p[1] != null);
+      let start = 0; // only the current flight: cut at the last gap of 30+ minutes or last time on the ground
+      for (let i = 1; i < all.length; i++) if (all[i][0] - all[i - 1][0] > 1800 || (all[i - 1][3] === 'ground' && all[i][3] !== 'ground')) start = i;
+      pts = all.slice(start).map((p) => [p[1], p[2], p[3], (t0 + p[0]) * 1000]);
+      if (pts.length < 2) pts = null;
+    }
+  } catch {}
+  traceCache.set(hex, { at: Date.now(), pts });
+  return pts;
+}
+const apIcon = (code) => L.divIcon({ className: 'fl-ap', html: `<b>${esc(code)}</b>`, iconSize: [10, 10], iconAnchor: [5, 5] });
+async function drawRoute(fit) {
+  if (!flRouteLayer) return;
+  const a = flData.find((x) => x.hex === flSel);
+  if (!a) { flRouteLayer.clearLayers(); flRouteFor = ''; return; }
+  const hex = a.hex.replace('~', ''), cs = callsign(a);
+  const [v, tr] = await Promise.all([cs ? routeOf(a) : null, traceOf(hex)]);
+  if (flSel !== a.hex) return;
+  const cur = flData.find((x) => x.hex === flSel) || a;
+  flRouteLayer.clearLayers(); flRouteFor = a.hex;
+  const bounds = [[cur.lat, cur.lon]];
+  const flown = tr || (flTrails.get(a.hex) || []);
+  for (let i = 1; i < flown.length; i++) {
+    L.polyline([[flown[i - 1][0], flown[i - 1][1]], [flown[i][0], flown[i][1]]], { color: altColor({ alt_baro: flown[i][2] }), weight: 4, opacity: 0.95, interactive: false }).addTo(flRouteLayer);
+  }
+  flown.forEach((p) => bounds.push([p[0], p[1]]));
+  if (v && v.legs.length >= 2 && v.legs.every((l) => l.lat != null)) {
+    const o = v.legs[0], d = v.legs[v.legs.length - 1];
+    const start = flown.length ? [flown[0][0], flown[0][1]] : [o.lat, o.lon];
+    if (!flown.length || haversine(o.lat, o.lon, start[0], start[1]) > 20) L.polyline(greatCircle([o.lat, o.lon], start), { color: '#ff9900', weight: 2, opacity: 0.6, dashArray: '2 6', interactive: false }).addTo(flRouteLayer);
+    L.polyline(greatCircle([cur.lat, cur.lon], [d.lat, d.lon]), { color: '#ffdcb0', weight: 2, opacity: 0.8, dashArray: '8 8', interactive: false }).addTo(flRouteLayer);
+    v.legs.forEach((l) => { L.marker([l.lat, l.lon], { icon: apIcon(l.code), interactive: false }).addTo(flRouteLayer); bounds.push([l.lat, l.lon]); });
+  }
+  flPathNote = tr ? 'FLOWN PATH: FULL FLIGHT' : flown.length > 1 ? 'FLOWN PATH: SINCE YOU OPENED THE TAB' : '';
+  if ($('flPathNote')) $('flPathNote').textContent = flPathNote;
+  if (fit && flMap && bounds.length > 1) { flOpt.follow = false; saveOpt(); renderToggles(); flMap.fitBounds(L.latLngBounds(bounds).pad(0.15), { maxZoom: 10 }); }
+}
+function showFlightMap() {
+  $('flMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  drawRoute(true);
+}
+function renderToggles() { ['labels', 'trails', 'wx', 'follow'].forEach((k) => $('flT-' + k).classList.toggle('on', !!flOpt[k])); }
 async function feedFetch(urlOf) {
   for (const f of FEEDS) {
     try {
@@ -426,6 +490,7 @@ async function initMap() {
   flMap = L.map('flMap', { zoomControl: false, attributionControl: true }).setView([place.lat, place.lon], flZoom());
   setBase();
   L.control.zoom({ position: 'topright' }).addTo(flMap);
+  flRouteLayer = L.layerGroup().addTo(flMap);
   flTrailLayer = L.layerGroup().addTo(flMap);
   flLayer = L.layerGroup().addTo(flMap);
   L.circleMarker([place.lat, place.lon], { radius: 6, color: '#000', weight: 2, fillColor: '#ff9900', fillOpacity: 1 }).addTo(flMap).bindTooltip('YOU');
@@ -499,7 +564,7 @@ function drawTrails() {
   const shown = new Set(visible().map((a) => a.hex));
   for (const [hex, t] of flTrails) {
     const sel = hex === flSel;
-    if (t.length < 2 || (!sel && !(flOpt.trails && shown.has(hex)))) continue;
+    if (t.length < 2 || (sel && flRouteFor === hex) || (!sel && !(flOpt.trails && shown.has(hex)))) continue;
     if (sel) {
       for (let i = 1; i < t.length; i++) {
         L.polyline([t[i - 1], t[i]], { color: altColor({ alt_baro: t[i][2] }), weight: 4, opacity: 0.95, interactive: false }).addTo(flTrailLayer);
@@ -535,7 +600,7 @@ function renderFlights() {
   if (sos.length) $('flAlert').innerHTML = sos.map((a) => `<button data-hex="${esc(a.hex)}"><b>SQUAWK ${esc(a.squawk || '')} · ${esc(sosOf(a))}</b><span>${esc(label(a))} · ${esc(a.t || '')} · ${ftAlt(a.alt_baro)} · ${a.km.toFixed(0)} KM</span></button>`).join('');
   renderStats();
   const list = visible();
-  ['labels', 'trails', 'wx', 'follow'].forEach((k) => $('flT-' + k).classList.toggle('on', !!flOpt[k]));
+  renderToggles();
   $('flLayer').value = flOpt.layer;
   if (flMap) {
     const keep = new Set(list.map((a) => a.hex)); if (flSel) keep.add(flSel);
@@ -550,6 +615,7 @@ function renderFlights() {
       else { m.setLatLng([a.lat, a.lon]); m.setIcon(icon); }
       m.setZIndexOffset(sel ? 1000 : sosOf(a) ? 500 : 0);
     }
+    if (flSel) drawRoute(false); else if (flRouteFor) { flRouteLayer.clearLayers(); flRouteFor = ''; }
     drawTrails();
     const s = flSel && flData.find((x) => x.hex === flSel);
     if (s && flOpt.follow) flMap.panTo([s.lat, s.lon], { animate: true });
@@ -568,8 +634,8 @@ function selectFlight(hex) {
   const a = flData.find((x) => x.hex === flSel);
   $('flDetail').hidden = !a;
   if (a) {
-    if (flMap) flMap.panTo([a.lat, a.lon]);
     renderDetail(true);
+    drawRoute(true);
     $('flDetail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   renderFlights();
@@ -624,6 +690,7 @@ function renderDetail(fresh) {
     `<div class="fl-badges">${isMil(a) ? '<i class="b-mil">MILITARY</i>' : ''}${a.dbFlags & 4 ? '<i class="b-priv">PRIVACY ADDRESS</i>' : ''}${a.dbFlags & 8 ? '<i class="b-priv">FAA BLOCKED (LADD)</i>' : ''}${a.dbFlags & 2 ? '<i class="b-int">INTERESTING</i>' : ''}${sosOf(a) ? `<i class="b-sos">${esc(sosOf(a))}</i>` : ''}</div></div>` +
     `<button class="pill-btn c-red" id="flClose">✕</button></div>` +
     `<div class="fl-route" id="flRoute">${!fresh && old ? old : cs && routeCache.has(cs) ? routeHtml(a, routeCache.get(cs)) : cs ? 'ROUTE…' : 'NO CALLSIGN'}</div>` +
+    `<div class="fl-maprow"><button class="pill-btn c-orange" id="flShowMap" type="button">🗺 SHOW FLIGHT ON MAP</button><small id="flPathNote">${flPathNote}</small></div>` +
     `<div class="fl-photo" id="flPhoto">${!fresh && oldPhoto ? oldPhoto : ''}</div>` +
     sec('FLIGHT', row('ALTITUDE', ftAlt(a.alt_baro)) + row('GPS ALTITUDE', a.alt_geom != null ? ftAlt(a.alt_geom) : null) + row('VERTICAL', a.baro_rate != null ? (a.baro_rate > 0 ? '+' : '') + a.baro_rate + ' FT/MIN' : null) +
       row('GROUND SPEED', a.gs != null ? Math.round(a.gs) + ' KT · ' + Math.round(a.gs * 1.852) + ' KM/H' : null) + row('TRACK', a.track != null ? Math.round(a.track) + '° ' + compass(a.track) : null) + row('HEADING', a.true_heading != null ? Math.round(a.true_heading) + '°' : a.mag_heading != null ? Math.round(a.mag_heading) + '° MAG' : null)) +
@@ -640,6 +707,7 @@ function renderDetail(fresh) {
     (cs ? `<a class="pill-btn c-peach" href="https://www.flightradar24.com/${esc(cs)}" target="_blank" rel="noopener">FR24 ↗</a>` : '') +
     (a.r ? `<a class="pill-btn c-gold" href="https://www.planespotters.net/search?q=${encodeURIComponent(a.r)}" target="_blank" rel="noopener">AIRCRAFT HISTORY ↗</a>` : '') + `</div>`;
   $('flClose').onclick = () => selectFlight(null);
+  $('flShowMap').onclick = showFlightMap;
   if (!fresh) return;
   photoOf(hex).then((p) => {
     if (!p || flSel !== a.hex || !$('flPhoto')) return;
@@ -661,9 +729,7 @@ async function searchFlight(q) {
     a.km = haversine(place.lat, place.lon, a.lat, a.lon); a.searched = true;
     flData = flData.filter((x) => x.hex !== a.hex); flData.push(a); recordTrails(Date.now());
     flSel = null; flText = ''; $('flText').value = ''; if (flFilter !== 'all') { flFilter = 'all'; store.set('flFilter', 'all'); }
-    flOpt.follow = true; saveOpt();
     selectFlight(a.hex);
-    if (flMap) flMap.setView([a.lat, a.lon], 8);
     $('flStatus').textContent = `FOUND ${q} · ${a.km.toFixed(0)} KM AWAY`;
   } catch { $('flStatus').textContent = 'SEARCH FAILED · NO FEED REACHABLE'; }
 }
