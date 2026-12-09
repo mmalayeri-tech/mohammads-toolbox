@@ -1,7 +1,7 @@
 {
   "name": "Mohammad's Toolbox",
   "short_name": "Toolbox",
-  "description": "World clocks, Shia prayer times, Qibla compass, weather and Star Trek news.",
+  "description": "World clocks, Shia prayer times, Qibla compass, weather and a live flight radar.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

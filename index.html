@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mohammad's Toolbox</title>
-<meta name="description" content="World clocks, Shia prayer times, Qibla compass, altitude, weather and Star Trek news.">
+<meta name="description" content="World clocks, Shia prayer times, Qibla compass, altitude, weather and a live flight radar.">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 
@@ -161,22 +161,26 @@
       <p class="fine" id="wxUpdated">Live data: Open-Meteo (ECMWF / DWD ICON models).</p>
     </section>
 
-    <!-- ============ STAR TREK ============ -->
-    <section id="view-trek" class="view" aria-label="Star Trek and movie news">
-      <h2>SUBSPACE NEWS</h2>
-      <div class="lbl live"><span class="dot"></span><span id="newsUpdated">LOADING…</span></div>
-      <div class="breaking" id="breaking" hidden></div>
-      <div class="filters" id="newsFilters"></div>
-      <ul class="news" id="news"><li class="lbl">LOADING…</li></ul>
-      <div class="panel c-gold picks" id="trekPicks">
-        <h3>DECEMBER 2026 · 60TH ANNIVERSARY YEAR</h3>
-        <ul>
-          <li><b>DEC 1</b> — IDW's <i>Star Trek 60th Anniversary Special</i> deluxe hardcover: Kirk, Picard, Janeway, Burnham, Seven &amp; Sisko together.</li>
-          <li><b>DEC 10 – JAN 7</b> — Star Trek Online winter event, themed on The Next Generation.</li>
-          <li><b>NEW COMIC</b> — <i>Star Trek: Zero Point</i> #1 teams up Raffi and Tendi.</li>
-          <li><b>HOME VIDEO</b> — <i>Starfleet Academy</i> Season 1 on Blu-ray, plus a 4K steelbook of <i>Star Trek VI</i>.</li>
-        </ul>
+    <!-- ============ FLIGHTS ============ -->
+    <section id="view-flights" class="view" aria-label="Live flight radar">
+      <h2>FLIGHT RADAR · LIVE</h2>
+      <div class="lbl live"><span class="dot"></span><span id="flStatus">SCANNING…</span></div>
+      <div class="fl-alert" id="flAlert" hidden></div>
+      <form class="fl-search" id="flSearch">
+        <input id="flQ" type="search" placeholder="CALLSIGN, REG OR HEX · e.g. AUA1, OE-LBA" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Find a flight">
+        <button class="pill-btn c-orange" type="submit">FIND</button>
+      </form>
+      <div class="fl-map" id="flMap"></div>
+      <div class="fl-bar">
+        <select id="flRange" aria-label="Range">
+          <option value="25">46 KM</option><option value="50">93 KM</option><option value="100">185 KM</option><option value="150">278 KM</option><option value="250">463 KM</option>
+        </select>
+        <button class="pill-btn c-blue" id="flMe" type="button">CENTRE ON ME ⌖</button>
       </div>
+      <div class="filters" id="flFilters"></div>
+      <div class="panel c-blue fl-detail" id="flDetail" hidden></div>
+      <ul class="fl-list" id="flList"><li class="lbl">SCANNING…</li></ul>
+      <p class="fine">Your own radar, built on the same kind of data Flightradar24 uses: signals that aircraft broadcast themselves (ADS-B), picked up by thousands of volunteer receivers, plus MLAT for older transponders. It comes straight from open, unfiltered community networks (<a href="https://adsb.lol" target="_blank" rel="noopener" style="color:var(--blue)">adsb.lol</a>, adsb.fi, airplanes.live), so nothing is hidden: military, government and privacy-blocked aircraft appear too. No key, no account, no ads. Refreshes every 10 seconds while this tab is open. Colours: orange below 5 000 ft, tan to 15 000, lilac to 30 000, blue above; green military; red emergency squawk. Routes: adsb.lol. Photos: planespotters.net.</p>
     </section>
 
     <!-- ============ WIEN TRANSIT ============ -->
@@ -246,7 +250,7 @@
   <button data-view="prayer" class="c-lilac"><i>02</i>PRAYER</button>
   <button data-view="weather" class="c-peach"><i>03</i>WEATHER</button>
   <button data-view="wien" class="c-red"><i>04</i>WIEN</button>
-  <button data-view="trek" class="c-gold"><i>05</i>NEWS</button>
+  <button data-view="flights" class="c-gold"><i>05</i>FLIGHTS</button>
   <button data-view="more" class="c-blue"><i>06</i>MORE</button>
 </nav>
 
@@ -262,6 +266,6 @@ window.addEventListener('error', function () {
   } catch (e) {}
 });
 </script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

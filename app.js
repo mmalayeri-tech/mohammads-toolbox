@@ -19,7 +19,7 @@ function show(view) {
   tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   store.set('tab', view);
   window.scrollTo({ top: 0 });
-  if (view === 'trek') startNews(); else stopNews();
+  if (view === 'flights') startFlights(); else stopFlights();
   if (view === 'more') { loadRates(); const f = $('cardFrame'); if (!f.src) f.src = f.dataset.src; }
   if (view === 'prayer') requestAnimationFrame(placeKaaba);
   if (view === 'wien') startTransit(); else if (typeof stopTransit === 'function' && trTimer) stopTransit();
@@ -330,62 +330,211 @@ function locate(manual) {
 }
 $('locBtn').onclick = () => { locate(true); startAlt(); };
 
-/* ---------------- news: Star Trek + movies, breaking first ---------------- */
-const NEWS_FILTERS = [['all', 'ALL'], ['breaking', 'BREAKING'], ['trek', 'STAR TREK'], ['movies', 'MOVIES']];
-const BREAKING_MS = 2 * 3600000, BREAKING_PER_SOURCE = 3;
-let news = null, newsAt = 0, newsTimer = null, newsFilter = store.get('newsFilter', 'all');
-let hotSet = new Set();
-function markBreaking() { // newest stories under 2 h, max 3 per source so one busy site can't flood it
-  const per = {}; hotSet = new Set();
-  for (const i of news.items) {
-    if (Date.now() - new Date(i.date) >= BREAKING_MS) continue;
-    per[i.source] = (per[i.source] || 0) + 1;
-    if (per[i.source] <= BREAKING_PER_SOURCE) hotSet.add(i);
+/* ---------------- flights: own live radar from open ADS-B community networks ----------------
+   Same kind of data Flightradar24 uses (volunteer ADS-B receivers + MLAT), but from open,
+   unfiltered aggregators: no key, no account, military and "blocked" aircraft included.
+   Tries each feed in turn, so if one is down the next one answers. */
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const FEEDS = [
+  { name: 'adsb.lol', point: (la, lo, nm) => `https://api.adsb.lol/v2/point/${la}/${lo}/${nm}`, find: (k, v) => `https://api.adsb.lol/v2/${k}/${v}` },
+  { name: 'adsb.fi', point: (la, lo, nm) => `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${nm}`, find: (k, v) => `https://opendata.adsb.fi/api/v2/${k === 'reg' ? 'registration' : k}/${v}` },
+  { name: 'airplanes.live', point: (la, lo, nm) => `https://api.airplanes.live/v2/point/${la}/${lo}/${nm}`, find: (k, v) => `https://api.airplanes.live/v2/${k}/${v}` },
+];
+const FL_FILTERS = [['all', 'ALL'], ['air', 'AIRBORNE'], ['low', 'BELOW 10 000 FT'], ['mil', 'MILITARY'], ['sos', 'EMERGENCY']];
+const SOS = { 7500: 'HIJACK', 7600: 'RADIO FAILURE', 7700: 'EMERGENCY' };
+let flTimer = null, flData = [], flFeed = '', flAt = 0, flSel = null, flMap = null, flLayer = null, flMarkers = new Map();
+let flFilter = store.get('flFilter', 'all'), flRange = store.get('flRange', 100), flBusy = false;
+const flZoom = () => (flRange <= 25 ? 10 : flRange <= 50 ? 9 : flRange <= 100 ? 8 : 7);
+const ftAlt = (a) => (a === 'ground' ? 'GROUND' : a == null ? '–' : Math.round(a).toLocaleString('en-GB') + ' FT');
+const isMil = (a) => (a.dbFlags & 1) === 1;
+const sosOf = (a) => SOS[a.squawk] || (a.emergency && a.emergency !== 'none' ? a.emergency.toUpperCase() : '');
+const kmTo = (a) => haversine(place.lat, place.lon, a.lat, a.lon);
+function haversine(la1, lo1, la2, lo2) {
+  const r = Math.PI / 180, dLa = (la2 - la1) * r, dLo = (lo2 - lo1) * r;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(dLo / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+async function feedFetch(urlOf) {
+  for (const f of FEEDS) {
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 9000);
+      const r = await fetch(urlOf(f), { signal: ctl.signal, cache: 'no-store' }); clearTimeout(t);
+      if (!r.ok) continue;
+      const j = await r.json();
+      return { feed: f.name, ac: j.ac || j.aircraft || [] };
+    } catch {}
   }
+  throw new Error('all feeds failed');
 }
-const isBreaking = (i) => hotSet.has(i);
-async function loadNews() {
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (loadLeaflet.p) return loadLeaflet.p;
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+  document.head.appendChild(css);
+  return (loadLeaflet.p = new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    s.onload = ok; s.onerror = () => { loadLeaflet.p = null; no(); }; document.head.appendChild(s);
+  }));
+}
+async function initMap() {
+  if (flMap) { flMap.invalidateSize(); return; }
+  try { await loadLeaflet(); } catch { $('flMap').innerHTML = '<p class="lbl" style="padding:12px">Map could not load. The list below still works.</p>'; return; }
+  flMap = L.map('flMap', { zoomControl: false, attributionControl: true }).setView([place.lat, place.lon], flZoom());
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 18, subdomains: 'abcd', attribution: '© OpenStreetMap · © CARTO',
+  }).addTo(flMap);
+  L.control.zoom({ position: 'topright' }).addTo(flMap);
+  flLayer = L.layerGroup().addTo(flMap);
+  L.circleMarker([place.lat, place.lon], { radius: 6, color: '#ff9900', fillColor: '#ff9900', fillOpacity: 1 }).addTo(flMap).bindTooltip('YOU');
+  flMap.on('click', () => selectFlight(null));
+  renderFlights();
+}
+function altColor(a) {
+  if (a.alt_baro === 'ground') return '#8c8c99';
+  if (sosOf(a)) return '#ff3333';
+  if (isMil(a)) return '#66ff99';
+  const h = a.alt_baro || 0;
+  return h < 5000 ? '#ff9966' : h < 15000 ? '#ffcc99' : h < 30000 ? '#cc99cc' : '#99ccff';
+}
+const planeSvg = (c, rot, sel) => `<svg viewBox="0 0 24 24" width="${sel ? 30 : 22}" height="${sel ? 30 : 22}" style="transform:rotate(${rot}deg)"><path fill="${c}" stroke="#000" stroke-width="${sel ? 1.6 : 1}" d="M12 1.5c.9 0 1.5.9 1.5 2v6l8 4.8v2.2l-8-2.4v4.6l2.4 1.8v1.8L12 21.3l-3.9 1V20.5l2.4-1.8v-4.6l-8 2.4v-2.2l8-4.8v-6c0-1.1.6-2 1.5-2z"/></svg>`;
+function visible() {
+  return flData.filter((a) => flFilter === 'all'
+    || (flFilter === 'air' && a.alt_baro !== 'ground')
+    || (flFilter === 'low' && a.alt_baro !== 'ground' && a.alt_baro < 10000)
+    || (flFilter === 'mil' && isMil(a))
+    || (flFilter === 'sos' && sosOf(a)));
+}
+async function loadFlights() {
+  if (flBusy) return; flBusy = true;
   try {
-    const r = await fetch('data/news.json?v=' + Date.now(), { cache: 'no-store' });
-    news = await r.json(); newsAt = Date.now();
-  } catch { if (!news) $('news').innerHTML = '<li class="lbl">Could not load news right now.</li>'; return; }
-  renderNews();
+    const r = await feedFetch((f) => f.point(place.lat.toFixed(4), place.lon.toFixed(4), flRange));
+    flFeed = r.feed; flAt = Date.now();
+    flData = r.ac.filter((a) => a.lat != null && a.lon != null).map((a) => ({ ...a, km: kmTo(a) })).sort((x, y) => x.km - y.km);
+    renderFlights();
+  } catch {
+    $('flStatus').textContent = 'NO FEED REACHABLE · RETRYING';
+  } finally { flBusy = false; }
 }
-function startNews() {
-  if (!news || Date.now() - newsAt > 120000) loadNews(); else renderNews();
-  if (!newsTimer) newsTimer = setInterval(loadNews, 5 * 60000);
+function renderFlights() {
+  const list = visible(), count = (f) => { const o = flFilter; flFilter = f; const n = visible().length; flFilter = o; return n; };
+  $('flFilters').innerHTML = FL_FILTERS.map(([f, label]) => {
+    const n = count(f);
+    return `<button data-f="${f}" class="${f === flFilter ? 'on' : ''}${f === 'sos' && n ? ' hot' : ''}">${label} <small>${n}</small></button>`;
+  }).join('');
+  if (flAt) $('flStatus').textContent = `${flData.length} AIRCRAFT WITHIN ${Math.round(flRange * 1.852)} KM · ${flFeed.toUpperCase()} · ${new Date(flAt).toLocaleTimeString('en-GB')}`;
+  const sos = flData.filter(sosOf);
+  $('flAlert').hidden = !sos.length;
+  if (sos.length) $('flAlert').innerHTML = sos.map((a) => `<button data-hex="${esc(a.hex)}"><b>SQUAWK ${esc(a.squawk || '')} · ${esc(sosOf(a))}</b><span>${esc((a.flight || a.r || a.hex).trim())} · ${esc(a.t || '')} · ${ftAlt(a.alt_baro)} · ${a.km.toFixed(0)} KM</span></button>`).join('');
+  if (flMap) {
+    const keep = new Set(list.map((a) => a.hex));
+    for (const [hex, m] of flMarkers) if (!keep.has(hex)) { flLayer.removeLayer(m); flMarkers.delete(hex); }
+    for (const a of list) {
+      const sel = flSel === a.hex;
+      const icon = L.divIcon({ className: 'fl-ic', html: planeSvg(altColor(a), a.track || a.true_heading || 0, sel), iconSize: [sel ? 30 : 22, sel ? 30 : 22] });
+      let m = flMarkers.get(a.hex);
+      if (!m) { m = L.marker([a.lat, a.lon], { icon }).on('click', (e) => { L.DomEvent.stop(e); selectFlight(a.hex); }); flLayer.addLayer(m); flMarkers.set(a.hex, m); }
+      else { m.setLatLng([a.lat, a.lon]); m.setIcon(icon); }
+      m.setZIndexOffset(sel ? 1000 : 0);
+    }
+  }
+  $('flList').innerHTML = list.length ? list.slice(0, 60).map((a) => {
+    const cs = (a.flight || '').trim();
+    return `<li class="${flSel === a.hex ? 'sel' : ''}${isMil(a) ? ' mil' : ''}${sosOf(a) ? ' sos' : ''}" data-hex="${esc(a.hex)}">` +
+      `<span class="fc" style="--c:${altColor(a)}">${esc(cs || a.r || a.hex.toUpperCase())}</span>` +
+      `<span class="fd">${esc(a.t || '?')}${a.r && cs ? ' · ' + esc(a.r) : ''}${isMil(a) ? ' · MIL' : ''}<small>${ftAlt(a.alt_baro)} · ${a.gs != null ? Math.round(a.gs) + ' KT' : '–'}${a.baro_rate > 300 ? ' ▲' : a.baro_rate < -300 ? ' ▼' : ''}</small></span>` +
+      `<span class="fk">${a.km.toFixed(a.km < 10 ? 1 : 0)}<small>KM</small></span></li>`;
+  }).join('') : `<li class="lbl">${flAt ? 'Nothing in this filter right now.' : 'SCANNING…'}</li>`;
+  if (flSel) renderDetail();
 }
-function stopNews() { clearInterval(newsTimer); newsTimer = null; }
-$('newsFilters').addEventListener('click', (e) => {
+function selectFlight(hex) {
+  flSel = hex === flSel ? null : hex;
+  const a = flData.find((x) => x.hex === flSel);
+  $('flDetail').hidden = !a;
+  if (a) {
+    if (flMap) flMap.panTo([a.lat, a.lon]);
+    renderDetail(true);
+    $('flDetail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  renderFlights();
+}
+const routeCache = new Map(), photoCache = new Map();
+async function routeOf(a) {
+  const cs = (a.flight || '').trim(); if (!cs) return null;
+  if (routeCache.has(cs)) return routeCache.get(cs);
+  routeCache.set(cs, null);
+  try {
+    const r = await fetch('https://api.adsb.lol/api/0/routeset', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ planes: [{ callsign: cs, lat: a.lat, lng: a.lon }] }) });
+    const j = (await r.json())[0];
+    const ap = j && j._airports;
+    const v = ap && ap.length >= 2 ? ap.map((x) => `${x.iata || x.icao} ${x.location || x.name || ''}`.trim()).join(' → ') : (j && j._airport_codes_iata && j._airport_codes_iata !== 'unknown' ? j._airport_codes_iata.replace(/-/g, ' → ') : null);
+    routeCache.set(cs, v); return v;
+  } catch { return null; }
+}
+async function photoOf(hex) {
+  if (photoCache.has(hex)) return photoCache.get(hex);
+  photoCache.set(hex, null);
+  try {
+    const j = await (await fetch('https://api.planespotters.net/pub/photos/hex/' + hex)).json();
+    const p = j.photos && j.photos[0]; photoCache.set(hex, p || null); return p;
+  } catch { return null; }
+}
+function renderDetail(fresh) {
+  const a = flData.find((x) => x.hex === flSel); if (!a) { $('flDetail').hidden = true; return; }
+  const cs = (a.flight || '').trim(), hex = a.hex.replace('~', '');
+  const row = (k, v) => `<div><small>${k}</small><b>${v}</b></div>`;
+  $('flDetail').innerHTML =
+    `<div class="fl-head"><div><div class="fl-cs">${esc(cs || a.r || hex.toUpperCase())}</div><div class="fl-sub">${esc(a.desc || a.t || 'Unknown type')}${a.ownOp ? ' · ' + esc(a.ownOp) : ''}</div></div><button class="pill-btn c-red" id="flClose">✕</button></div>` +
+    `<div class="fl-route" id="flRoute">${cs ? (routeCache.get(cs) ? esc(routeCache.get(cs)) : 'ROUTE…') : 'NO CALLSIGN'}</div>` +
+    `<div class="fl-photo" id="flPhoto"></div>` +
+    `<div class="kv fl-grid">${row('ALTITUDE', ftAlt(a.alt_baro))}${row('SPEED', a.gs != null ? Math.round(a.gs) + ' KT · ' + Math.round(a.gs * 1.852) + ' KM/H' : '–')}` +
+    `${row('HEADING', a.track != null ? Math.round(a.track) + '°' : '–')}${row('VERTICAL', a.baro_rate != null ? (a.baro_rate > 0 ? '+' : '') + a.baro_rate + ' FT/MIN' : '–')}` +
+    `${row('REGISTRATION', esc(a.r || '–'))}${row('ICAO HEX', esc(hex.toUpperCase()))}${row('SQUAWK', esc(a.squawk || '–') + (sosOf(a) ? ' · ' + sosOf(a) : ''))}${row('DISTANCE', a.km.toFixed(1) + ' KM')}` +
+    `${row('SOURCE', esc((a.type || '').replace(/_/g, ' ').toUpperCase() || '–'))}${row('SEEN', a.seen != null ? a.seen.toFixed(0) + ' S AGO' : '–')}</div>` +
+    `<div class="fl-links"><a class="pill-btn c-blue" href="https://globe.adsb.lol/?icao=${esc(hex)}" target="_blank" rel="noopener">TRACK HISTORY ↗</a>` +
+    `<a class="pill-btn c-lilac" href="https://globe.adsbexchange.com/?icao=${esc(hex)}" target="_blank" rel="noopener">ADSB EXCHANGE ↗</a>` +
+    (cs ? `<a class="pill-btn c-peach" href="https://www.flightradar24.com/${esc(cs)}" target="_blank" rel="noopener">FR24 ↗</a>` : '') + `</div>`;
+  $('flClose').onclick = () => selectFlight(null);
+  photoOf(hex).then((p) => {
+    if (!p || flSel !== a.hex || !$('flPhoto')) return;
+    const src = (p.thumbnail_large || p.thumbnail || {}).src;
+    if (src) $('flPhoto').innerHTML = `<a href="${esc(p.link)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt=""><small>© ${esc(p.photographer)} · planespotters.net</small></a>`;
+  });
+  if (fresh && cs) routeOf(a).then((v) => { if (flSel === a.hex && $('flRoute')) $('flRoute').textContent = v || 'ROUTE UNKNOWN'; });
+}
+async function searchFlight(q) {
+  q = q.trim().toUpperCase().replace(/\s+/g, ''); if (!q) return;
+  const kind = /^~?[0-9A-F]{6}$/.test(q) ? 'hex' : /-/.test(q) ? 'reg' : 'callsign';
+  $('flStatus').textContent = 'SEARCHING ' + q + '…';
+  try {
+    let r = await feedFetch((f) => f.find(kind, kind === 'hex' ? q.toLowerCase() : q));
+    if (!r.ac.length && kind === 'callsign') r = await feedFetch((f) => f.find('reg', q));
+    const a = r.ac.find((x) => x.lat != null);
+    if (!a) { $('flStatus').textContent = q + ' IS NOT TRANSMITTING RIGHT NOW'; return; }
+    a.km = kmTo(a);
+    if (!flData.some((x) => x.hex === a.hex)) flData.push(a);
+    flSel = null; if (flFilter !== 'all') { flFilter = 'all'; store.set('flFilter', 'all'); }
+    selectFlight(a.hex);
+    if (flMap) flMap.setView([a.lat, a.lon], 8);
+    $('flStatus').textContent = `FOUND ${q} · ${a.km.toFixed(0)} KM AWAY`;
+  } catch { $('flStatus').textContent = 'SEARCH FAILED · NO FEED REACHABLE'; }
+}
+function startFlights() {
+  initMap();
+  if (Date.now() - flAt > 8000) loadFlights(); else renderFlights();
+  if (!flTimer) flTimer = setInterval(() => { if (!document.hidden) loadFlights(); }, 10000);
+}
+function stopFlights() { clearInterval(flTimer); flTimer = null; }
+$('flFilters').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  newsFilter = b.dataset.f; store.set('newsFilter', newsFilter); renderNews();
+  flFilter = b.dataset.f; store.set('flFilter', flFilter); renderFlights();
 });
-const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function ago(iso) {
-  const m = Math.round((Date.now() - new Date(iso)) / 60000);
-  if (m < 60) return m + ' min ago'; if (m < 1440) return Math.round(m / 60) + ' h ago';
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-}
-function renderNews() {
-  if (!news) return;
-  markBreaking();
-  const all = news.items, hot = all.filter(isBreaking);
-  const count = (f) => (f === 'all' ? all.length : f === 'breaking' ? hot.length : all.filter((i) => i.cat === f).length);
-  $('newsFilters').innerHTML = NEWS_FILTERS.map(([f, label]) =>
-    `<button data-f="${f}" class="${f === newsFilter ? 'on' : ''}${f === 'breaking' && hot.length ? ' hot' : ''}">${label} <small>${count(f)}</small></button>`).join('');
-  $('newsUpdated').textContent = 'UPDATED ' + ago(news.updated).toUpperCase() + ' · ' + all.length + ' STORIES';
-  const top = hot[0];
-  $('breaking').hidden = !top;
-  if (top) $('breaking').innerHTML = `<a href="${esc(top.link)}" target="_blank" rel="noopener"><b>BREAKING</b><span>${esc(top.title)}</span><small>${esc(top.source)} · ${ago(top.date)}</small></a>`;
-  const items = all.filter((i) => newsFilter === 'all' || (newsFilter === 'breaking' ? isBreaking(i) : i.cat === newsFilter));
-  $('trekPicks').hidden = !(newsFilter === 'trek');
-  $('news').innerHTML = items.length ? items.map((i) => `<li class="${i.cat}${isBreaking(i) ? ' hot' : ''}"><a href="${esc(i.link)}" target="_blank" rel="noopener">` +
-    (i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy" onerror="this.remove()">` : '') +
-    `<div><div class="nt">${isBreaking(i) ? '<b class="tag">BREAKING</b> ' : ''}${esc(i.title)}</div>${i.summary ? `<div class="ns">${esc(i.summary)}</div>` : ''}` +
-    `<div class="nm">${i.cat === 'trek' ? '✦ STAR TREK' : '🎬 MOVIES'} · ${esc(i.source)} · ${ago(i.date)}</div></div></a></li>`).join('')
-    : '<li class="lbl">No breaking stories in the last 2 hours. Check ALL.</li>';
-}
-setInterval(() => { if (newsTimer) renderNews(); }, 60000);
+$('flList').addEventListener('click', (e) => { const li = e.target.closest('li[data-hex]'); if (li) selectFlight(li.dataset.hex); });
+$('flAlert').addEventListener('click', (e) => { const b = e.target.closest('button[data-hex]'); if (b) selectFlight(b.dataset.hex); });
+$('flRange').value = String(flRange);
+$('flRange').addEventListener('change', (e) => { flRange = +e.target.value; store.set('flRange', flRange); if (flMap) flMap.setZoom(flZoom()); flAt = 0; loadFlights(); });
+$('flSearch').addEventListener('submit', (e) => { e.preventDefault(); searchFlight($('flQ').value); $('flQ').blur(); });
+$('flMe').addEventListener('click', () => { if (flMap) flMap.setView([place.lat, place.lon], flZoom()); flAt = 0; loadFlights(); });
 
 /* ---------------- tasbih ---------------- */
 const TAS = [
@@ -702,7 +851,7 @@ $('cardSwitch').addEventListener('click', (e) => {
 });
 
 /* ---------------- boot ---------------- */
-const startTab = location.hash.slice(1) || store.get('tab', 'time');
+const startTab = (location.hash.slice(1) || store.get('tab', 'time')).replace(/^trek$/, 'flights');
 if (document.getElementById('view-' + startTab)) show(startTab);
 $('locName').textContent = place.name; $('heroCity').textContent = place.name;
 placeKaaba();
