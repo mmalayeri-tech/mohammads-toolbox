@@ -335,11 +335,39 @@ $('locBtn').onclick = () => { locate(true); startAlt(); };
    unfiltered aggregators: no key, no account, military and "blocked" aircraft included.
    Tries each feed in turn, so if one is down the next one answers. */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const FEEDS = [
+const FEEDS = [ // both work without any key; each has a free daily allowance per connection
   { name: 'adsb.lol', point: (la, lo, nm) => `https://api.adsb.lol/v2/point/${la}/${lo}/${nm}`, find: (k, v) => `https://api.adsb.lol/v2/${k}/${v}` },
-  { name: 'adsb.fi', point: (la, lo, nm) => `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${nm}`, find: (k, v) => `https://opendata.adsb.fi/api/v2/${k === 'reg' ? 'registration' : k}/${v}` },
-  { name: 'airplanes.live', point: (la, lo, nm) => `https://api.airplanes.live/v2/point/${la}/${lo}/${nm}`, find: (k, v) => `https://api.airplanes.live/v2/${k}/${v}` },
+  { name: 'OpenSky', point: (la, lo, nm) => { const d = nm / 60, e = d / Math.cos(la * RAD); return `https://opensky-network.org/api/states/all?extended=1&lamin=${(la - d).toFixed(3)}&lamax=${(+la + d).toFixed(3)}&lomin=${(lo - e).toFixed(3)}&lomax=${(+lo + e).toFixed(3)}`; },
+    find: (k, v) => (k === 'hex' ? `https://opensky-network.org/api/states/all?extended=1&icao24=${v.replace('~', '')}` : null), sky: true },
 ];
+const today = () => new Date().toISOString().slice(0, 10);
+function feedState() { const st = store.get('flFeedDay', {}); return st.day === today() ? st : { day: today(), used: {}, out: {} }; }
+function countUse(name, out) { const st = feedState(); st.used[name] = (st.used[name] || 0) + 1; if (out) st.out[name] = Date.now(); store.set('flFeedDay', st); }
+function fromSky(s) { // OpenSky state vector → the same shape as the ADS-B feeds
+  const m2ft = 3.28084, ms2kt = 1.94384;
+  return { hex: s[0], flight: s[1] || '', lat: s[6], lon: s[5], alt_baro: s[8] ? 'ground' : s[7] != null ? s[7] * m2ft : null, alt_geom: s[13] != null ? s[13] * m2ft : null,
+    gs: s[9] != null ? s[9] * ms2kt : null, track: s[10], baro_rate: s[11] != null ? Math.round(s[11] * 196.85) : null, squawk: s[14] || '',
+    type: ['adsb_icao', 'asterix', 'mlat', 'flarm'][s[16]] || '', seen: s[4] ? Math.max(0, Date.now() / 1000 - s[4]) : null, category: s[17] ? 'A' + Math.max(0, s[17] - 1) : '', dbFlags: 0, ownOp: s[2] };
+}
+async function feedFetch(urlOf) {
+  const st = feedState(), resting = (n) => Date.now() - (st.out[n] || 0) < 3600000;
+  for (const f of FEEDS) {
+    if (resting(f.name)) continue; // refused recently (allowance used up): try again in an hour
+    const url = urlOf(f); if (!url) continue;
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 9000);
+      const r = await fetch(url, { signal: ctl.signal, cache: 'no-store' }); clearTimeout(t);
+      if (r.status === 429 || r.status === 401 || r.status === 403) { countUse(f.name, true); continue; }
+      if (!r.ok) continue;
+      const j = await r.json();
+      const ac = f.sky ? (j.states || []).map(fromSky) : j.ac || j.aircraft;
+      if (!Array.isArray(ac)) { countUse(f.name, true); continue; } // an error message instead of data (e.g. key required)
+      countUse(f.name);
+      return { feed: f.name, ac };
+    } catch {}
+  }
+  const now = feedState(); throw new Error(FEEDS.every((f) => Date.now() - (now.out[f.name] || 0) < 3600000) ? 'limit' : 'down');
+}
 const FL_FILTERS = [['all', 'ALL'], ['air', 'AIRBORNE'], ['low', 'BELOW 10 000 FT'], ['mil', 'MILITARY'], ['heli', 'HELICOPTERS'], ['priv', 'BLOCKED / PRIVATE'], ['sos', 'EMERGENCY']];
 const SOS = { 7500: 'HIJACK', 7600: 'RADIO FAILURE', 7700: 'EMERGENCY' };
 const LAYERS = {
@@ -442,18 +470,6 @@ function showFlightMap() {
   drawRoute(true);
 }
 function renderToggles() { ['labels', 'trails', 'wx', 'follow'].forEach((k) => $('flT-' + k).classList.toggle('on', !!flOpt[k])); }
-async function feedFetch(urlOf) {
-  for (const f of FEEDS) {
-    try {
-      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 9000);
-      const r = await fetch(urlOf(f), { signal: ctl.signal, cache: 'no-store' }); clearTimeout(t);
-      if (!r.ok) continue;
-      const j = await r.json();
-      return { feed: f.name, ac: j.ac || j.aircraft || [] };
-    } catch {}
-  }
-  throw new Error('all feeds failed');
-}
 function loadLeaflet() {
   if (window.L) return Promise.resolve();
   if (loadLeaflet.p) return loadLeaflet.p;
@@ -547,8 +563,8 @@ async function loadFlights() {
     if (keep && !flData.some((x) => x.hex === keep.hex)) refreshSearched(keep);
     recordTrails(flAt);
     renderFlights();
-  } catch {
-    $('flStatus').textContent = 'NO FEED REACHABLE · RETRYING';
+  } catch (e) {
+    $('flStatus').textContent = e.message === 'limit' ? 'FREE LIMIT REACHED ON BOTH SERVICES · TRYING AGAIN HOURLY' : 'NO FEED REACHABLE · RETRYING';
   } finally { flBusy = false; }
 }
 async function refreshSearched(old) { // keep a far-away searched aircraft updating too
@@ -594,7 +610,7 @@ function renderFlights() {
     if (n === 0 && f !== 'all' && f !== flFilter && (f === 'heli' || f === 'priv' || f === 'sos')) return '';
     return `<button data-f="${f}" class="${f === flFilter ? 'on' : ''}${f === 'sos' && n ? ' hot' : ''}">${lbl} <small>${n}</small></button>`;
   }).join('');
-  if (flAt) $('flStatus').textContent = `${flData.length} AIRCRAFT WITHIN ${Math.round(flRange * 1.852)} KM · ${flFeed.toUpperCase()} · ${new Date(flAt).toLocaleTimeString('en-GB')}`;
+  if (flAt) $('flStatus').textContent = `${flData.length} AIRCRAFT WITHIN ${Math.round(flRange * 1.852)} KM · ${flFeed.toUpperCase()}${flFeed === 'OpenSky' ? ' (BACKUP)' : ''} · ${new Date(flAt).toLocaleTimeString('en-GB')}`;
   const sos = flData.filter(sosOf);
   $('flAlert').hidden = !sos.length;
   if (sos.length) $('flAlert').innerHTML = sos.map((a) => `<button data-hex="${esc(a.hex)}"><b>SQUAWK ${esc(a.squawk || '')} · ${esc(sosOf(a))}</b><span>${esc(label(a))} · ${esc(a.t || '')} · ${ftAlt(a.alt_baro)} · ${a.km.toFixed(0)} KM</span></button>`).join('');
@@ -736,8 +752,8 @@ async function searchFlight(q) {
 function saveOpt() { store.set('flOpt', flOpt); }
 function startFlights() {
   initMap();
-  if (Date.now() - flAt > 4000) loadFlights(); else renderFlights();
-  if (!flTimer) flTimer = setInterval(() => { if (!document.hidden) loadFlights(); }, 5000);
+  if (Date.now() - flAt > 12000) loadFlights(); else renderFlights();
+  if (!flTimer) flTimer = setInterval(() => { if (!document.hidden) loadFlights(); }, 15000);
 }
 function stopFlights() { clearInterval(flTimer); flTimer = null; }
 $('flFilters').addEventListener('click', (e) => {
