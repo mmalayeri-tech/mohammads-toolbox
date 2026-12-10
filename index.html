@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 
@@ -163,39 +163,23 @@
 
     <!-- ============ FLIGHTS ============ -->
     <section id="view-flights" class="view" aria-label="Live flight radar">
-      <h2>FLIGHT RADAR · PREMIUM</h2>
-      <div class="lbl live"><span class="dot"></span><span id="flStatus">SCANNING…</span></div>
-      <div class="fl-alert" id="flAlert" hidden></div>
-      <form class="fl-search" id="flSearch">
-        <input id="flQ" type="search" placeholder="FIND WORLDWIDE · CALLSIGN, REG, HEX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Find a flight anywhere">
+      <h2>FLIGHT RADAR · LIVE</h2>
+      <form class="fl-search" id="flFind">
+        <input id="flQ" type="search" placeholder="CALLSIGN OR HEX · e.g. AUA123" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Find a flight">
         <button class="pill-btn c-orange" type="submit">FIND</button>
       </form>
       <div class="fl-mapwrap">
-        <div class="fl-map" id="flMap"></div>
+        <iframe class="fl-map" id="flFrame" title="Live flight map" allow="geolocation; fullscreen" referrerpolicy="no-referrer"></iframe>
         <button class="fl-full" id="flFull" type="button" aria-label="Full screen map">⛶</button>
-        <div class="fl-wxt" id="flWxTime"></div>
-        <div class="fl-legend"><i style="--c:#ff7a45">2</i><i style="--c:#ff9966">5</i><i style="--c:#ffcc99">10</i><i style="--c:#ffe066">20</i><i style="--c:#cc99cc">30</i><i style="--c:#99ccff">38</i><i style="--c:#9999ff">+</i><span>×1000 FT</span></div>
-      </div>
-      <div class="fl-toggles" id="flToggles">
-        <button data-k="labels" id="flT-labels">LABELS</button>
-        <button data-k="trails" id="flT-trails">ALL TRAILS</button>
-        <button data-k="wx" id="flT-wx">RAIN RADAR</button>
-        <button data-k="follow" id="flT-follow">FOLLOW</button>
-        <select id="flLayer" aria-label="Map style"><option value="dark">DARK MAP</option><option value="sat">SATELLITE</option><option value="light">LIGHT MAP</option></select>
       </div>
       <div class="fl-bar">
-        <select id="flRange" aria-label="Range">
-          <option value="25">46 KM</option><option value="50">93 KM</option><option value="100">185 KM</option><option value="150">278 KM</option><option value="250">463 KM</option>
+        <select id="flZoom" aria-label="Zoom">
+          <option value="11">CITY</option><option value="9">VIENNA AREA</option><option value="7">AUSTRIA</option><option value="5">EUROPE</option>
         </select>
         <button class="pill-btn c-blue" id="flMe" type="button">CENTRE ON ME ⌖</button>
       </div>
-      <div class="fl-stats" id="flStats"></div>
-      <div class="panel c-gold fl-over" id="flOver"></div>
-      <div class="panel c-blue fl-detail" id="flDetail" hidden></div>
-      <input class="fl-text" id="flText" type="search" placeholder="FILTER · AIRLINE, TYPE, REG (e.g. AUA, A320, OE-)" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Filter the list">
-      <div class="filters" id="flFilters"></div>
-      <ul class="fl-list" id="flList"><li class="lbl">SCANNING…</li></ul>
-      <p class="fine">Your own premium radar, built on the same kind of data Flightradar24 uses: signals that aircraft broadcast themselves (ADS-B and Mode S), picked up by thousands of volunteer receivers, plus MLAT for older transponders. It comes straight from open, unfiltered community networks (<a href="https://adsb.lol" target="_blank" rel="noopener" style="color:var(--blue)">adsb.lol</a>, with the OpenSky Network as backup), so nothing is hidden: military, government, privacy-address and FAA-blocked aircraft appear too. No key, no account, no ads, no subscription. Each free service allows a few hundred updates per day per connection, so it refreshes every 15 seconds while this tab is open; trails build up while you watch. Air data (airspeed, Mach, wind, temperature) and autopilot settings appear when the aircraft reports them. LOOK UP NOW shows the aircraft highest in your sky and where to look. Routes: adsb.lol. Photos: planespotters.net. Rain radar: RainViewer.</p>
+      <a class="pill-btn c-gold wide" id="flOpen" href="https://globe.adsb.lol/" target="_blank" rel="noopener">OPEN FULL MAP IN SAFARI ↗</a>
+      <p class="fine">Tap a plane for its type, registration, route, altitude, speed, photo and track. The map's own buttons add trails, history replay, filters (military, altitude, type) and layers. Data: adsb.lol, a free community network of volunteer ADS-B receivers plus MLAT, the same kind of data Flightradar24 uses, but unfiltered: military, government and blocked aircraft appear too. No key, no account, no ads. If the map stays blank, use OPEN FULL MAP IN SAFARI.</p>
     </section>
 
     <!-- ============ WIEN TRANSIT ============ -->
@@ -281,6 +265,6 @@ window.addEventListener('error', function () {
   } catch (e) {}
 });
 </script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

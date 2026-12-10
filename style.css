@@ -201,77 +201,18 @@ small{display:block;font-size:12px;color:var(--c,var(--lilac));letter-spacing:1.
 
 /* flights */
 .fl-search{display:flex;gap:6px;margin:4px 0 8px}
-.fl-search input,.fl-text{flex:1;min-width:0;width:100%;background:#111;border:2px solid #333;border-radius:999px;color:var(--tan);font:16px var(--font);letter-spacing:1px;padding:8px 14px;text-transform:uppercase}
-.fl-search input:focus,.fl-text:focus{outline:none;border-color:var(--orange)}
-.fl-text{margin:4px 0 8px}
+.fl-search input{flex:1;min-width:0;background:#111;border:2px solid #333;border-radius:999px;color:var(--tan);font:16px var(--font);letter-spacing:1px;padding:8px 14px;text-transform:uppercase}
+.fl-search input:focus{outline:none;border-color:var(--orange)}
 .fl-search .pill-btn{flex:0 0 auto}
 .fl-mapwrap{position:relative}
-.fl-map{height:min(62vh,440px);border-radius:18px 18px 18px 4px;overflow:hidden;border:2px solid #222;background:#05060a}
-.fl-map.leaflet-container{background:#05060a;font:12px var(--font)}
-.fl-map .leaflet-control-attribution{background:rgba(0,0,0,.6);color:var(--dim);font-size:9px} .fl-map .leaflet-control-attribution a{color:var(--dim)}
-.fl-map .leaflet-bar a{background:#111;color:var(--orange);border-color:#333}
-.fl-full{position:absolute;left:10px;top:10px;z-index:500;width:36px;height:36px;border-radius:10px;border:0;background:rgba(0,0,0,.75);color:var(--orange);font-size:20px;line-height:1}
-.fl-wxt{position:absolute;left:52px;top:18px;z-index:500;font-size:11px;letter-spacing:1px;color:var(--blue);text-shadow:0 0 3px #000}
-.fl-legend{position:absolute;left:8px;bottom:8px;z-index:500;display:flex;gap:2px;align-items:center;background:rgba(0,0,0,.65);padding:3px 6px;border-radius:999px;font-size:10px;color:var(--dim)}
-.fl-legend i{font-style:normal;background:var(--c);color:#000;min-width:18px;text-align:center;border-radius:4px;padding:0 2px}
-.fl-legend span{margin-left:3px;letter-spacing:.5px}
+.fl-map{display:block;width:100%;height:min(70vh,560px);border-radius:18px 18px 18px 4px;border:2px solid #222;background:#05060a}
+.fl-full{position:absolute;left:10px;bottom:10px;z-index:5;width:40px;height:40px;border-radius:10px;border:0;background:rgba(0,0,0,.8);color:var(--orange);font-size:20px;line-height:1}
 body.fl-fullscreen{overflow:hidden}
-body.fl-fullscreen .fl-mapwrap{position:fixed;inset:0;z-index:2000;background:#000}
+body.fl-fullscreen .fl-mapwrap{position:fixed;inset:0;z-index:2000;background:#000;padding-top:var(--safe-t)}
 body.fl-fullscreen .fl-map{height:100%;border-radius:0;border:0}
-body.fl-fullscreen .fl-full{top:calc(var(--safe-t) + 10px)} body.fl-fullscreen .fl-wxt{top:calc(var(--safe-t) + 18px)}
-body.fl-fullscreen .fl-legend{bottom:calc(var(--safe-b) + 8px)}
-.fl-ic{background:none;border:0;overflow:visible} .fl-ic svg{display:block;filter:drop-shadow(0 0 2px #000)}
-.fl-tag{position:absolute;left:calc(100% + 2px);top:-4px;white-space:nowrap;font:600 11px/1.1 var(--font);color:var(--c);letter-spacing:.5px;background:rgba(0,0,0,.6);padding:1px 4px;border-radius:4px;pointer-events:none}
-.fl-tag i{display:block;font-style:normal;font-weight:400;font-size:10px;color:#ccc}
-.lightmap .fl-tag{background:rgba(0,0,0,.78)}
-.fl-toggles{display:flex;gap:6px;overflow-x:auto;margin:8px 0 0}
-.fl-toggles button,.fl-toggles select{flex:0 0 auto;background:#222;color:var(--tan);border:0;border-radius:999px;padding:6px 12px;font:14px var(--font);letter-spacing:1px}
-.fl-toggles button.on{background:var(--blue);color:#000}
+body.fl-fullscreen .fl-full{bottom:calc(var(--safe-b) + 14px)}
 .fl-bar{display:flex;gap:6px;margin:8px 0}
 .fl-bar select{flex:1;background:#222;color:var(--tan);border:0;border-radius:999px;padding:8px 14px;font:16px var(--font);letter-spacing:1px}
-.fl-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}
-.fl-stats button{background:rgba(255,255,255,.045);border:0;border-radius:12px;padding:6px 4px;color:var(--tan);text-align:center;min-width:0}
-.fl-stats small{display:block;font-size:10px;letter-spacing:1px;color:var(--dim)}
-.fl-stats b{display:block;font-size:18px;color:var(--orange)}
-.fl-stats span{display:block;font-size:11px;color:var(--lilac);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fl-over{margin-bottom:8px}
-.fl-over button{all:unset;display:grid;gap:2px;cursor:pointer;width:100%}
-.fl-over small{font-size:11px;letter-spacing:2px;color:var(--gold)}
-.fl-over b{font-size:20px;color:var(--text);letter-spacing:1px}
-.fl-over span{font-size:13px;color:var(--tan);letter-spacing:.5px}
-.fl-list{list-style:none;padding:0;margin:0}
-.fl-list li[data-hex]{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:10px;align-items:center;padding:8px 10px;margin-bottom:5px;background:rgba(255,255,255,.035);border-radius:14px 4px 4px 14px;cursor:pointer}
-.fl-list li.sel{background:rgba(153,204,255,.14)} .fl-list li.sos{background:rgba(204,102,102,.2)}
-.fl-list .fc{font-size:19px;color:var(--c);letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fl-list .fd{font-size:14px;color:var(--tan);letter-spacing:.5px;line-height:1.2;overflow:hidden}
-.fl-list .fd small{display:block;color:var(--dim);font-size:12px;letter-spacing:1px}
-.fl-list .fk{font-size:20px;color:var(--orange);text-align:right;white-space:nowrap} .fl-list .fk small{font-size:11px;color:var(--dim);margin-left:2px}
-.fl-detail{margin-bottom:10px}
-.fl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.fl-cs{font-size:30px;color:var(--blue);letter-spacing:2px;line-height:1}
-.fl-sub{font-size:14px;color:var(--tan);letter-spacing:1px;margin-top:4px}
-.fl-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-.fl-badges i{font-style:normal;font-size:11px;letter-spacing:1px;color:#000;padding:1px 7px;border-radius:999px;background:var(--lilac)}
-.fl-badges .b-mil{background:var(--green)} .fl-badges .b-priv{background:var(--gold)} .fl-badges .b-sos{background:#ff3333}
-.fl-route{font-size:16px;color:var(--orange);letter-spacing:1px;margin:10px 0}
-.fl-legs{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.fl-legs div{min-width:0} .fl-legs div:last-child{text-align:right}
-.fl-legs b{display:block;font-size:30px;color:var(--text);line-height:1}
-.fl-legs small{display:block;font-size:12px;color:var(--tan);letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fl-legs>span{color:var(--orange);font-size:22px}
-.fl-prog{position:relative;height:6px;background:#333;border-radius:3px;margin:12px 8px 4px}
-.fl-prog i{position:absolute;left:0;top:0;bottom:0;background:var(--orange);border-radius:3px}
-.fl-prog b{position:absolute;top:50%;transform:translate(-50%,-55%);font-size:16px;color:var(--text)}
-.fl-progt{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);letter-spacing:1px}
-.fl-maprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px} .fl-maprow small{font-size:11px;letter-spacing:1px;color:var(--dim)}
-.fl-ap{background:none;border:0} .fl-ap::before{content:"";position:absolute;inset:0;border-radius:50%;background:#ffdcb0;border:2px solid #000}
-.fl-ap b{position:absolute;left:12px;top:-6px;font:700 13px var(--font);color:#ffdcb0;background:rgba(0,0,0,.7);padding:0 4px;border-radius:4px;letter-spacing:1px}
-.fl-photo img{width:100%;border-radius:12px;display:block} .fl-photo a{text-decoration:none} .fl-photo small{display:block;color:var(--dim);font-size:11px;margin:3px 0 6px}
-.fl-h{margin:12px 0 0;font-size:13px;letter-spacing:2px;color:var(--blue);font-weight:400}
-.fl-grid{margin-top:4px} .fl-grid b{font-size:16px}
-.fl-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.fl-alert button{display:grid;gap:2px;width:100%;text-align:left;border:0;background:var(--red);color:#000;border-radius:24px 6px 6px 24px;padding:10px 16px;margin:0 0 8px;animation:pulse 2s ease-in-out infinite}
-.fl-alert b{font-size:14px;letter-spacing:2px} .fl-alert span{font-size:15px;letter-spacing:1px}
 .filters button small{opacity:.6;font-size:11px}
 .filters button.hot{color:var(--red)} .filters button.hot.on{background:var(--red);color:#000}
 @keyframes pulse{50%{filter:brightness(1.18)}}
