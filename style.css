@@ -266,3 +266,16 @@ body.reading{overflow:hidden}
 .au ol button{width:100%;display:flex;justify-content:space-between;gap:10px;background:none;border:0;border-top:1px solid #2a2a30;color:#f3e2c8;text-align:left;padding:10px 0;font:15px/1.3 -apple-system,system-ui,sans-serif}
 .au ol small{font:14px var(--font)}
 #bkStatus{white-space:pre-line;margin-bottom:8px}
+
+/* clock with hands */
+.dialbox{display:flex;justify-content:center}
+#dialClock{width:min(100%,280px);height:auto;display:block}
+.dc-rim{fill:#05060a;stroke:var(--blue);stroke-width:4}
+.dc-hr{stroke:var(--orange);stroke-width:3.5}
+.dc-min{stroke:var(--dim);stroke-width:1.2}
+#dcMarks text{fill:var(--tan);font:600 17px var(--font);text-anchor:middle;dominant-baseline:central}
+.dc-h,.dc-m,.dc-s{stroke-linecap:round}
+.dc-h{stroke:var(--orange);stroke-width:7}
+.dc-m{stroke:var(--tan);stroke-width:4.5}
+.dc-s{stroke:var(--red);stroke-width:2}
+.dc-hub{fill:var(--red)}

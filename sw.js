@@ -1,5 +1,5 @@
 // Offline support: app shell cached, everything else network-first.
-const CACHE = 'toolbox-v23';
+const CACHE = 'toolbox-v24';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png',
   ...['library.js', 'store.js', 'formats.js', 'audio-tags.js', 'polyfill.js', 'reader.html', 'reader.css', 'reader.js'].map((f) => 'books/' + f),
   ...['view', 'epub', 'epubcfi', 'progress', 'overlayer', 'text-walker', 'paginator', 'fixed-layout', 'mobi', 'fb2', 'comic-book', 'vendor/zip', 'vendor/fflate'].map((f) => `books/foliate/${f}.js`)]; // PDF.js is large: cached the first time a PDF is added;

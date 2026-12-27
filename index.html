@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
 
@@ -60,6 +60,18 @@
       <button class="panel c-red next-mini" id="nextMini">
         <small>NEXT PRAYER</small><b id="nextMiniName">–</b><span id="nextMiniIn">–</span>
       </button>
+
+      <h2>CLOCK</h2>
+      <div class="panel c-blue dialbox">
+        <svg id="dialClock" viewBox="-100 -100 200 200" role="img" aria-label="Clock with hands">
+          <circle class="dc-rim" r="96"/>
+          <g id="dcMarks"></g>
+          <line class="dc-h" id="dcH" y1="10" y2="-48"/>
+          <line class="dc-m" id="dcM" y1="12" y2="-72"/>
+          <line class="dc-s" id="dcS" y1="20" y2="-82"/>
+          <circle class="dc-hub" r="5"/>
+        </svg>
+      </div>
 
       <h2>ALTITUDE</h2>
       <div class="panel c-peach altitude">
@@ -266,7 +278,7 @@ window.addEventListener('error', function () {
   } catch (e) {}
 });
 </script>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 <script type="module" src="books/library.js"></script>
 </body>
 </html>

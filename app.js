@@ -498,12 +498,21 @@ function paintClock(el, ms) {
   el._hms.textContent = `${twoD(d.getUTCHours())}:${twoD(d.getUTCMinutes())}:${twoD(d.getUTCSeconds())}`;
   el._ms.textContent = '.' + String(d.getUTCMilliseconds()).padStart(3, '0');
 }
+/* clock with hands: marks are drawn once, the hands follow the same time as the big digits */
+$('dcMarks').innerHTML = Array.from({ length: 60 }, (_, i) => `<line class="${i % 5 ? 'dc-min' : 'dc-hr'}" y1="-91" y2="${i % 5 ? -87 : -82}" transform="rotate(${i * 6})"/>`).join('') +
+  Array.from({ length: 12 }, (_, i) => { const a = (i + 1) * Math.PI / 6; return `<text x="${(Math.sin(a) * 69).toFixed(1)}" y="${(-Math.cos(a) * 69).toFixed(1)}">${i + 1}</text>`; }).join('');
+function paintDial(ms) {
+  const s = (ms % 43200000) / 1000; // seconds into the 12-hour round
+  $('dcH').setAttribute('transform', `rotate(${(s / 120).toFixed(3)})`);
+  $('dcM').setAttribute('transform', `rotate(${(s % 3600 / 10).toFixed(3)})`);
+  $('dcS').setAttribute('transform', `rotate(${(s % 60 * 6).toFixed(2)})`);
+}
 const clockEls = ZONES.map((z, i) => $('c' + i).querySelector('.t'));
 function frame() {
   if (!document.hidden) {
     const n = Date.now();
     if ($('view-time').classList.contains('active')) {
-      paintClock($('heroTime'), n + heroOffMs);
+      paintClock($('heroTime'), n + heroOffMs); paintDial(n + heroOffMs);
       clockEls.forEach((el, i) => paintClock(el, n + zoneOffMs[i]));
     } else if ($('view-prayer').classList.contains('active') && nextAtMs) {
       const left = Math.max(0, nextAtMs - n), el = msParts($('nextIn'));
