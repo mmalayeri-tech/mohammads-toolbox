@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- books can contain scripts: only this folder's own code may run, and nothing may contact the internet -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src blob: data:; connect-src 'self' blob: data:; frame-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Book reader</title>
+<link rel="stylesheet" href="reader.css">
+</head>
+<body>
+<div id="stage"></div>
+<p id="msg" role="status">OPENING…</p>
+<header id="top"><button id="back" type="button">‹ LIBRARY</button><span id="title" dir="auto"></span><button id="mark" type="button" aria-label="Bookmark this page">☆</button><button id="menu" type="button" aria-label="Contents and settings">☰</button></header>
+<footer id="bottom"><button id="left" type="button" aria-label="Page left">◀&#xFE0E;</button><input id="seek" type="range" min="0" max="1" step="any" value="0" aria-label="Position in book"><span id="pct">0%</span><button id="right" type="button" aria-label="Page right">▶&#xFE0E;</button></footer>
+<aside id="panel" hidden>
+  <div class="row"><button id="smaller" type="button" aria-label="Smaller">A−</button><span id="size">100%</span><button id="bigger" type="button" aria-label="Bigger">A+</button></div>
+  <div class="row" id="themes"><button type="button" data-t="dark">DARK</button><button type="button" data-t="sepia">SEPIA</button><button type="button" data-t="light">LIGHT</button></div>
+  <h3>BOOKMARKS</h3><ul id="marks"></ul>
+  <h3>CONTENTS</h3><ul id="toc"></ul>
+</aside>
+<script type="module" src="reader.js"></script>
+</body>
+</html>

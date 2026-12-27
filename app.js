@@ -11,6 +11,7 @@ const store = {
 };
 let place = store.get('place', VIENNA);
 const pad = (n) => String(n).padStart(2, '0');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------------- tabs ---------------- */
 const tabs = $('tabs');
@@ -19,7 +20,6 @@ function show(view) {
   tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   store.set('tab', view);
   window.scrollTo({ top: 0 });
-  if (view === 'flights') startFlights(); else stopFlights();
   if (view === 'more') { loadRates(); const f = $('cardFrame'); if (!f.src) f.src = f.dataset.src; }
   if (view === 'prayer') requestAnimationFrame(placeKaaba);
   if (view === 'wien') startTransit(); else if (typeof stopTransit === 'function' && trTimer) stopTransit();
@@ -330,36 +330,6 @@ function locate(manual) {
 }
 $('locBtn').onclick = () => { locate(true); startAlt(); };
 
-/* ---------------- flights: adsb.lol's free public map, embedded ----------------
-   The open ADS-B networks only let a web page read their data with an API key, so instead
-   this shows adsb.lol's own map for people: no key, unfiltered (military and blocked aircraft
-   included), with trails, history, search and aircraft details built in. */
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let flZoom = store.get('flZoom', 9);
-function flUrl(extra = '') {
-  const la = place.lat.toFixed(4), lo = place.lon.toFixed(4);
-  return `https://globe.adsb.lol/?lat=${la}&lon=${lo}&zoom=${flZoom}&SiteLat=${la}&SiteLon=${lo}&enableLabels&extendedLabels=1${extra}`;
-}
-function startFlights(force) {
-  const f = $('flFrame'), url = flUrl();
-  if (force || !f.src) f.src = url;
-  $('flOpen').href = url;
-}
-function stopFlights() {}
-$('flMe').addEventListener('click', () => startFlights(true));
-$('flZoom').value = String(flZoom);
-$('flZoom').addEventListener('change', (e) => { flZoom = +e.target.value; store.set('flZoom', flZoom); startFlights(true); });
-$('flFind').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const q = $('flQ').value.trim().toUpperCase().replace(/\s+/g, ''); if (!q) return;
-  const extra = /^[0-9A-F]{6}$/.test(q) ? '&icao=' + q.toLowerCase() : '&filterCallSign=' + encodeURIComponent(q);
-  $('flFrame').src = flUrl(extra); $('flOpen').href = flUrl(extra); $('flQ').blur();
-});
-$('flFull').addEventListener('click', () => {
-  const full = document.body.classList.toggle('fl-fullscreen');
-  $('flFull').textContent = full ? '✕' : '⛶';
-});
-
 /* ---------------- tasbih ---------------- */
 const TAS = [
   { en: 'Allāhu Akbar', ar: 'اللهُ أَكْبَر', n: 34 },
@@ -545,127 +515,245 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
-/* ---------------- Wien: tram 31 Carabelligasse ⇄ Floridsdorf + closest tram stop ---------------- */
-const TR_API = 'https://oebb.macistry.com/api', CARABELLIGASSE = '921030', FL_MARKT = '921019', FLORIDSDORF = '1192101', PRATERSTERN = '1290201';
-const TRAM_ONLY = 'tram=true&bus=false&subway=false&suburban=false&regional=false&national=false&nationalExpress=false&interregional=false&ferry=false&onCall=false';
-let trTimer = null, trTick = null, trData = null, near = null, nearPos = null;
-async function getJSON(url) {
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
-  try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); }
+/* ---------------- Wien: everything starts from where the phone is ----------------
+   Routes, stops and departures: Transitous (free, no key). Station entrances: OpenStreetMap.
+   Vienna is timetable-only there at the moment, so rows say LIVE only when the data really is. */
+const TR_API = 'https://api.transitous.org/api';
+const OSM_APIS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const RAIL = ['SUBURBAN', 'REGIONAL_RAIL', 'REGIONAL_FAST_RAIL', 'LONG_DISTANCE', 'HIGHSPEED_RAIL', 'NIGHT_RAIL']; // not 'RAIL': there it also means U-Bahn
+const STATION = [...RAIL, 'SUBWAY'];
+const MODES = [
+  { key: 'train', label: 'S-BAHN · TRAIN', c: 'c-purple', modes: RAIL },
+  { key: 'subway', label: 'U-BAHN', c: 'c-orange', modes: ['SUBWAY'] },
+  { key: 'tram', label: 'TRAM', c: 'c-red', modes: ['TRAM'] },
+  { key: 'bus', label: 'BUS', c: 'c-blue', modes: ['BUS'] },
+];
+let trTimer = null, trTick = null, near = null, nearPos = null, goTo = null, goRun = 0, sugRun = 0, sugTimer = null;
+
+async function getJSON(url, opts = {}) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+  try { const r = await fetch(url, { ...opts, signal: ctl.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); }
   finally { clearTimeout(t); }
 }
-const depsOf = (x) => (Array.isArray(x) ? x : x.departures || []);
-const lineLabel = (name) => (name || '').replace(/\s*\(.*\)/, '').replace(/^(Tram|Bus|U-Bahn|Straßenbahn)\s*/i, '').replace(/\s+/g, '');
+const lineName = (l) => (l.routeShortName || l.displayName || l.mode || '').replace(/^([A-Z]+) \d{3,}$/, '$1'); // "REX 2258" -> "REX"
 const stopName = (n) => (n || '').replace(/^Wien\s+/, '');
-const journeys = (from, to) => getJSON(`${TR_API}/journeys?from=${from}&to=${to}&results=6&${TRAM_ONLY}&remarks=false&stopovers=false`)
-  .then((j) => (j.journeys || []).filter((x) => x.legs.length === 1 && /31/.test(x.legs[0].line && x.legs[0].line.name || '')).map((x) => x.legs[0]));
-async function loadTransit() {
-  $('trStatus').textContent = trData ? 'LIVE · REFRESHING…' : 'CONNECTING…';
-  try {
-    const [to, back] = await Promise.all([journeys(CARABELLIGASSE, FL_MARKT), journeys(FL_MARKT, CARABELLIGASSE)]);
-    const city = await getJSON(`${TR_API}/stops/${FLORIDSDORF}/departures?duration=90&results=15&direction=${PRATERSTERN}&tram=false&bus=false&subway=false`).catch(() => null);
-    trData = { to, back, s: city ? depsOf(city).filter((d) => d.line && ['suburban', 'regional'].includes(d.line.product)) : (trData && trData.s) || [], at: new Date() };
-    renderTransit();
-  } catch {
-    $('trStatus').textContent = trData ? 'OFFLINE · SHOWING LAST DATA' : 'NO CONNECTION · USE WIENMOBIL';
-    if (!trData) ['depTo', 'depBack', 'depS'].forEach((id) => ($(id).innerHTML = '<li class="lbl">Live data unavailable right now.</li>'));
-  }
-  if (near) loadNearDeps();
-}
-function minsLabel(when) { const m = Math.round((when - Date.now()) / 60000); return m <= 0 ? 'NOW' : m + '′'; }
-function legRow(l) {
-  const dep = new Date(l.departure || l.plannedDeparture), arr = new Date(l.arrival || l.plannedArrival);
-  const delay = l.departureDelay ? Math.round(l.departureDelay / 60) : 0, cx = l.cancelled === true;
-  const meta = `${hm(new Date(l.plannedDeparture || l.departure))}${delay > 0 ? ` <em>+${delay}</em>` : ''} → ARR ${hm(arr)}`;
-  return `<li class="${cx ? 'cx' : ''}"><span class="dl">31</span>` +
-    `<span class="dd">${esc(stopName(l.direction) || 'Tram 31')}<small>${cx ? 'CANCELLED' : meta}</small></span>` +
-    `<span class="dc">${cx ? '✕' : minsLabel(dep)}</span></li>`;
-}
-function depRow(d, showPlatform) {
-  const when = new Date(d.when || d.plannedWhen), delay = d.delay ? Math.round(d.delay / 60) : 0, cx = d.cancelled === true;
-  const meta = `${hm(new Date(d.plannedWhen || d.when))}${delay > 0 ? ` <em>+${delay}</em>` : ''}${showPlatform && d.platform ? ` · PL. ${esc(d.platform)}` : ''}`;
-  return `<li class="${cx ? 'cx' : ''}"><span class="dl">${esc(lineLabel(d.line.name))}</span>` +
-    `<span class="dd">${esc(stopName(d.direction))}<small>${cx ? 'CANCELLED' : meta}</small></span>` +
-    `<span class="dc">${cx ? '✕' : minsLabel(when)}</span></li>`;
-}
-function renderTransit() {
-  const fresh = (t) => new Date(t) > Date.now() - 30000;
-  if (trData) {
-    const to = trData.to.filter((l) => fresh(l.departure || l.plannedDeparture)).slice(0, 4);
-    const back = trData.back.filter((l) => fresh(l.departure || l.plannedDeparture)).slice(0, 4);
-    $('depTo').innerHTML = to.length ? to.map(legRow).join('') : '<li class="lbl">No tram 31 in the next hour.</li>';
-    $('depBack').innerHTML = back.length ? back.map(legRow).join('') : '<li class="lbl">No tram 31 in the next hour.</li>';
-    const sb = trData.s.filter((d) => fresh(d.when || d.plannedWhen)).slice(0, 5);
-    $('depS').innerHTML = sb.length ? sb.map((d) => depRow(d, true)).join('') : '<li class="lbl">No trains in the next 90 minutes.</li>';
-    $('trStatus').textContent = 'LIVE · UPDATED ' + trData.at.toLocaleTimeString('en-GB', { hour12: false });
-  }
-  renderNear();
-}
-/* closest train / U-Bahn / tram / bus stop to the phone's position, each with live departures */
-const ALL_PRODUCTS = ['suburban', 'regional', 'national', 'nationalExpress', 'interregional', 'subway', 'tram', 'bus', 'ferry', 'onCall'];
-const MODES = [
-  { key: 'train', label: 'S-BAHN · TRAIN', c: 'c-purple', products: ['suburban', 'regional', 'national', 'nationalExpress', 'interregional'] },
-  { key: 'subway', label: 'U-BAHN', c: 'c-orange', products: ['subway'] },
-  { key: 'tram', label: 'TRAM', c: 'c-red', products: ['tram'] },
-  { key: 'bus', label: 'BUS', c: 'c-blue', products: ['bus'] },
-];
-const onlyProducts = (list) => ALL_PRODUCTS.map((p) => `${p}=${list.includes(p)}`).join('&');
-const cleanStop = (n) => stopName(n).replace(/\s*\((Straßenbahn|U\d+)\)/, '');
-function findNear() {
-  if (!navigator.geolocation) { $('nearStatus').textContent = 'Location not available on this device.'; return; }
-  $('nearStatus').textContent = 'Finding your location…';
-  navigator.geolocation.getCurrentPosition(async (pos) => {
-    nearPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+const metres = (a, b) => distanceKm(a, b) * 1000;
+const distLabel = (m) => (m >= 1000 ? (m / 1000).toFixed(1) + ' KM' : Math.round(m / 10) * 10 + ' M');
+const clockAt = (iso) => fmt('Europe/Vienna', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+const minsLabel = (iso) => { const m = Math.floor((new Date(iso) - Date.now()) / 60000); return m <= 0 ? 'NOW' : m >= 60 ? clockAt(iso) : m + '′'; };
+const walkLink = (p) => `https://maps.apple.com/?daddr=${p.lat},${p.lon}&dirflg=w`;
+const LOC_OFF = 'Location is off. Allow it in Settings → Privacy → Location Services → Safari Websites, then tap FIND AGAIN.';
+const herePos = (maxAge) => new Promise((ok, no) => {
+  if (!navigator.geolocation) return no(new Error('location'));
+  navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lon: p.coords.longitude }), () => no(new Error('location')),
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: maxAge });
+});
+
+/* ---- station entrances ---- */
+const doorCache = new Map(), doorKey = (p) => p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
+async function loadDoors(points) {
+  const todo = [...new Map(points.filter((p) => !doorCache.has(doorKey(p))).map((p) => [doorKey(p), p])).values()];
+  if (!todo.length) return;
+  const q = '[out:json][timeout:15];(' + todo.map((p) =>
+    `node(around:350,${p.lat.toFixed(5)},${p.lon.toFixed(5)})[railway~"^(subway_entrance|train_station_entrance)$"];`).join('') + ');out;';
+  for (const api of OSM_APIS) {
     try {
-      const list = await getJSON(`${TR_API}/locations/nearby?latitude=${nearPos.lat.toFixed(5)}&longitude=${nearPos.lon.toFixed(5)}&results=250&distance=5000&linesOfStops=false`);
-      const stops = (list || []).filter((s) => s.products).sort((a, b) => a.distance - b.distance);
-      const groups = MODES.map((m) => ({ ...m, stop: stops.find((s) => m.products.some((p) => s.products[p])) })).filter((g) => g.stop);
-      if (!groups.length) { near = null; $('nearStatus').textContent = 'No stops within 5 km.'; $('nearList').innerHTML = ''; return; }
-      near = { groups };
-      const first = groups.find((g) => g.key === 'train') || groups[0], loc = first.stop.location || {};
-      if (loc.latitude) $('nenajBtn').href = `https://maps.nenaj.at/wien#map=15.5/${loc.latitude}/${loc.longitude}/0/0&show=ubahn,fernbahnhof`;
-      $('nearStatus').textContent = 'CLOSEST STOP OF EACH KIND · LIVE';
-      renderNear(); loadNearDeps();
-    } catch { $('nearStatus').textContent = 'Could not load nearby stops right now.'; }
-  }, () => {
-    $('nearStatus').textContent = 'Location is off. Allow it in Settings → Privacy → Location Services → Safari Websites, then tap FIND AGAIN.';
-  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+      const r = await getJSON(api, { method: 'POST', body: new URLSearchParams({ data: q }) });
+      if (r.remark) continue; // the server ran out of time: the list may be incomplete
+      const all = (r.elements || []).map((e) => ({ lat: e.lat, lon: e.lon, name: [e.tags.ref, e.tags.name].filter(Boolean).join(' · '), step: e.tags.wheelchair === 'yes' }));
+      todo.forEach((p) => doorCache.set(doorKey(p), all.filter((d) => metres(d, p) <= 350)));
+      return;
+    } catch {}
+  }
+}
+function decodeLine(g) {
+  const out = [], f = 10 ** (g.precision || 6), s = g.points || '';
+  let i = 0, lat = 0, lon = 0;
+  const next = () => { let r = 0, m = 1, b; do { b = s.charCodeAt(i++) - 63; r += (b & 31) * m; m *= 32; } while (b >= 32); return r % 2 ? -(r + 1) / 2 : r / 2; };
+  while (i < s.length) { lat += next(); lon += next(); out.push({ lat: lat / f, lon: lon / f }); }
+  return out;
+}
+function metresToLine(p, line) {
+  const k = Math.cos(p.lat * Math.PI / 180), xy = (q) => [(q.lon - p.lon) * k * 111320, (q.lat - p.lat) * 111320];
+  let best = Infinity;
+  for (let i = 0; i < line.length; i++) {
+    const [ax, ay] = xy(line[Math.max(0, i - 1)]), [bx, by] = xy(line[i]), dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l)) : 0;
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+/* the named entrance that the walking path really goes through; null = none mapped on the path */
+function doorOnPath(leg, station) {
+  const doors = doorCache.get(doorKey(station)), line = decodeLine(leg.legGeometry || {});
+  if (!doors || line.length < 2) return null;
+  const hit = doors.filter((d) => d.name).map((d) => ({ ...d, off: metresToLine(d, line) })).sort((a, b) => a.off - b.off)[0];
+  return hit && hit.off <= 15 ? { ...hit, sure: hit.off <= 5 } : null;
+}
+
+/* ---- where to? ---- */
+const areaOf = (g) => { const a = (g.areas || []).filter((x) => x.adminLevel >= 8 && x.adminLevel <= 9)[0]; return [g.zip, a && a.name].filter(Boolean).join(' '); };
+async function suggest(text) {
+  const run = ++sugRun, bias = nearPos || VIENNA;
+  try {
+    const list = await getJSON(`${TR_API}/v1/geocode?text=${encodeURIComponent(text)}&language=de&place=${bias.lat.toFixed(2)},${bias.lon.toFixed(2)}&placeBias=5`);
+    if (run !== sugRun) return null;
+    const seen = new Set();
+    const hits = list.map((g) => ({ name: stopName(g.name) + (g.type === 'ADDRESS' && g.houseNumber && !g.name.includes(g.houseNumber) ? ' ' + g.houseNumber : ''), sub: areaOf(g), stop: g.type === 'STOP', lat: g.lat, lon: g.lon }))
+      .filter((h) => { const k = h.name + h.stop + h.sub; return !seen.has(k) && seen.add(k); }).slice(0, 6);
+    $('goSug').innerHTML = hits.length ? hits.map((h, i) => `<li><button type="button" data-i="${i}">${esc(h.name)}<small>${h.stop ? 'STOP' : 'PLACE'}${h.sub ? ' · ' + esc(h.sub) : ''}</small></button></li>`).join('') : '<li class="lbl">Nothing found.</li>';
+    $('goSug').hits = hits; $('goSug').hidden = false;
+    return hits;
+  } catch {
+    if (run === sugRun) { $('goSug').hidden = true; $('goStatus').textContent = 'Search is not reachable right now.'; }
+    return null;
+  }
+}
+function pick(h) {
+  clearTimeout(sugTimer); sugRun++; goTo = h;
+  $('goInput').value = h.name; $('goInput').blur(); $('goSug').hidden = true;
+  planRoute();
+}
+$('goInput').addEventListener('input', () => {
+  clearTimeout(sugTimer); sugRun++;
+  const v = $('goInput').value.trim();
+  if (v.length < 3) { $('goSug').hidden = true; return; }
+  sugTimer = setTimeout(() => suggest(v), 350);
+});
+$('goSug').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick($('goSug').hits[+b.dataset.i]); });
+$('goForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); clearTimeout(sugTimer);
+  const v = $('goInput').value.trim();
+  if (goTo && v === goTo.name) return planRoute();
+  if (v.length < 2) return;
+  goRun++; goTo = null; $('goList').innerHTML = ''; $('goStatus').textContent = 'STARTS FROM YOUR CURRENT LOCATION';
+  const hits = await suggest(v);
+  if (hits && hits.length) pick(hits[0]);
+});
+
+/* ---- the way there ---- */
+async function planRoute() {
+  const run = ++goRun, to = goTo;
+  $('goList').innerHTML = ''; $('goStatus').textContent = 'FINDING YOUR LOCATION…';
+  try {
+    const from = await herePos(15000);
+    if (run !== goRun) return;
+    nearPos = from; $('goStatus').textContent = 'FINDING THE WAY…';
+    const r = await getJSON(`${TR_API}/v5/plan?fromPlace=${from.lat.toFixed(5)},${from.lon.toFixed(5)}&toPlace=${to.lat},${to.lon}&numItineraries=3&language=de`);
+    if (run !== goRun) return;
+    const walk = (r.direct || []).filter((i) => i.legs.every((l) => l.mode === 'WALK')).sort((a, b) => a.duration - b.duration)[0];
+    let ways = (r.itineraries || []).filter((i) => !i.legs.some((l) => l.cancelled)).slice(0, 3);
+    if (walk && (walk.duration <= 900 || !ways.length)) ways = [walk, ...ways].slice(0, 3);
+    if (!ways.length) { $('goStatus').textContent = 'NO CONNECTION FOUND'; return; }
+    $('goStatus').textContent = `YOU → ${to.name}`;
+    renderWays(ways, false);
+    const stations = [];
+    ways.forEach((w) => w.legs.forEach((l) => { if (STATION.includes(l.mode)) stations.push(l.from, l.to); }));
+    await loadDoors(stations);
+    if (run === goRun) renderWays(ways, true);
+  } catch (e) {
+    if (run === goRun) $('goStatus').textContent = e.message === 'location' ? LOC_OFF.replace('FIND AGAIN', 'GO') : 'Routes are not reachable right now.';
+  }
+}
+function doorLine(kind, leg, station, ready) {
+  const d = doorOnPath(leg, station), known = doorCache.get(doorKey(station));
+  if (d) return `<div class="door"><b>${kind}</b> ${esc(d.name)}${d.sure ? '' : ' <small>(LIKELY)</small>'}${d.step ? ' <small>STEP-FREE</small>' : ''} <a href="${walkLink(d)}" target="_blank" rel="noopener">MAP&nbsp;↗</a></div>`;
+  return `<div class="door none">${!ready ? `Checking ${kind.toLowerCase()}…` : known ? `${kind} not mapped for this path – follow the signs` : `Could not load the ${kind.toLowerCase()}s`}</div>`;
+}
+function wayStep(legs, i, ready) {
+  const l = legs[i], prev = legs[i - 1], next = legs[i + 1];
+  if (l.mode === 'WALK') {
+    const out = prev && STATION.includes(prev.mode), into = next && STATION.includes(next.mode), m = l.distance || 0;
+    const min = Math.max(1, Math.round(l.duration / 60));
+    if (out && into) return `<li><span class="dl wk">↻</span><div><div class="st">Change to ${esc(lineName(next))}</div><small>${min} MIN · ${distLabel(m)}${stopName(prev.to.name) === stopName(next.from.name) ? ' · INSIDE ' + esc(stopName(next.from.name)) : ' · TO ' + esc(stopName(next.from.name))}</small></div></li>`;
+    const target = next ? stopName(next.from.name) : goTo.name, dest = next ? next.from : goTo;
+    const by = {}; (l.steps || []).forEach((s) => { if (/[a-zäöüß]{3}/i.test(s.streetName || '')) by[s.streetName] = (by[s.streetName] || 0) + s.distance; });
+    const via = Object.keys(by).filter((k) => by[k] >= 30).slice(0, 3);
+    return `<li><span class="dl wk">🚶</span><div>${out ? doorLine('EXIT', l, prev.to, ready) : ''}` +
+      `<div class="st">Walk to ${esc(target)}</div><small>${min} MIN · ${distLabel(m)}${via.length ? ' · VIA ' + esc(via.join(', ')) : ''} · <a href="${walkLink(dest)}" target="_blank" rel="noopener">MAP&nbsp;↗</a></small>` +
+      `${into ? doorLine('ENTRANCE', l, next.from, ready) : ''}</div></li>`;
+  }
+  const n = (l.intermediateStops || []).length + 1, track = l.from.track, group = MODES.find((m) => m.modes.includes(l.mode));
+  return `<li class="${group ? group.c : 'c-tan'}"><span class="dl">${esc(lineName(l))}</span><div>` +
+    `<div class="st">${esc(stopName(l.from.name))} → ${esc(stopName(l.to.name))}</div>` +
+    `<small>${clockAt(l.startTime)} · DIRECTION ${esc(stopName(l.headsign))}${track ? ' · PL. ' + esc(track) : ''}</small>` +
+    `<small>GET OFF AFTER ${n} STOP${n > 1 ? 'S' : ''} · ${clockAt(l.endTime)}${l.realTime ? ' · <em>LIVE</em>' : ''}</small></div></li>`;
+}
+function renderWays(ways, ready) {
+  const open = [...$('goList').querySelectorAll('details')].map((d) => d.open);
+  $('goList').innerHTML = ways.map((w, i) => {
+    const rides = w.legs.filter((l) => l.mode !== 'WALK').map(lineName);
+    return `<details class="panel c-gold way"${(open.length ? open[i] : i === 0) ? ' open' : ''}><summary><span>${rides.length ? esc(rides.join(' → ')) : 'ON FOOT'}</span><b>${Math.round(w.duration / 60)} MIN</b>` +
+      `<small>${rides.length ? `LEAVE ${clockAt(w.startTime)} · ` : ''}ARRIVE ${clockAt(w.endTime)}</small></summary><ol class="steps">${w.legs.map((l, k) => wayStep(w.legs, k, ready)).join('')}</ol></details>`;
+  }).join('');
+}
+
+/* ---- closest train / U-Bahn / tram / bus stop ---- */
+async function findNear() {
+  $('nearStatus').textContent = 'Finding your location…';
+  try {
+    const me = await herePos(30000);
+    nearPos = me;
+    let groups = [];
+    for (const km of [0.8, 3]) { // look close by first, wider only when a kind is missing
+      const dLat = km / 111.32, dLon = dLat / Math.cos(me.lat * Math.PI / 180);
+      const stops = (await getJSON(`${TR_API}/v1/map/stops?min=${(me.lat - dLat).toFixed(5)},${(me.lon - dLon).toFixed(5)}&max=${(me.lat + dLat).toFixed(5)},${(me.lon + dLon).toFixed(5)}`))
+        .map((s) => ({ ...s, m: metres(me, s) })).sort((a, b) => a.m - b.m);
+      groups = MODES.map((g) => ({ ...g, stop: stops.find((s) => (s.modes || []).some((x) => g.modes.includes(x))) })).filter((g) => g.stop);
+      if (groups.length === MODES.length) break;
+    }
+    if (!groups.length) { near = null; $('nearList').innerHTML = ''; $('nearStatus').textContent = 'No stops within 3 km.'; return; }
+    near = { groups };
+    const s = (groups.find((g) => g.key === 'train') || groups[0]).stop;
+    $('nenajBtn').href = `https://maps.nenaj.at/wien#map=15.5/${s.lat}/${s.lon}/0/0&show=ubahn,fernbahnhof`;
+    $('nearStatus').textContent = 'CLOSEST STOP OF EACH KIND';
+    renderNear(); loadNearDeps();
+    const mine = near;
+    await loadDoors(groups.filter((g) => g.key === 'train' || g.key === 'subway').map((g) => g.stop));
+    if (near === mine) renderNear();
+  } catch (e) { $('nearStatus').textContent = e.message === 'location' ? LOC_OFF : 'Could not load nearby stops right now.'; }
+}
+function depRow(d) {
+  const p = d.place, delay = d.realTime ? Math.round((new Date(p.departure) - new Date(p.scheduledDeparture)) / 60000) : 0, cx = d.cancelled || p.cancelled;
+  const meta = `${clockAt(p.scheduledDeparture)}${delay > 0 ? ` <em>+${delay}</em>` : ''}${p.track ? ` · PL. ${esc(p.track)}` : ''}${d.realTime ? ' · LIVE' : ''}`;
+  return `<li class="${cx ? 'cx' : ''}"><span class="dl">${esc(lineName(d))}</span>` +
+    `<span class="dd">${esc(stopName(d.headsign))}<small>${cx ? 'CANCELLED' : meta}</small></span><span class="dc">${cx ? '✕' : minsLabel(p.departure)}</span></li>`;
 }
 function renderNear() {
   if (!near) return;
-  const fresh = (d) => new Date(d.when || d.plannedWhen) > Date.now() - 30000;
   $('nearList').innerHTML = near.groups.map((g) => {
-    const s = g.stop, loc = s.location || {}, walk = Math.max(1, Math.round(s.distance / 80));
-    const maps = `https://maps.apple.com/?daddr=${loc.latitude},${loc.longitude}&dirflg=w`;
-    const deps = g.deps ? g.deps.filter(fresh).slice(0, 4) : null;
-    const dist = s.distance >= 1000 ? (s.distance / 1000).toFixed(1) + ' KM' : s.distance + ' M';
-    return `<div class="panel ${g.c} transit"><h3>${g.label}</h3>` +
-      `<div class="near"><div class="near-name">${esc(cleanStop(s.name))}</div>` +
-      `<div class="near-meta">${dist} · ~${walk} MIN WALK · <a href="${maps}" target="_blank" rel="noopener">DIRECTIONS ↗</a></div></div>` +
-      `<ul class="deps">${deps === null ? '<li class="lbl">Loading…</li>' : g.err ? '<li class="lbl">Departures unavailable right now.</li>'
-        : deps.length ? deps.map((d) => depRow(d, g.key === 'train' || g.key === 'subway')).join('') : '<li class="lbl">Nothing in the next hour.</li>'}</ul></div>`;
+    const s = g.stop, deps = g.deps && g.deps.filter((d) => new Date(d.place.departure) > Date.now() - 30000).slice(0, 4);
+    const doors = (g.key === 'train' || g.key === 'subway') && doorCache.get(doorKey(s));
+    const door = doors && nearPos && doors.filter((d) => d.name && metres(d, s) <= 250).sort((a, b) => metres(a, nearPos) - metres(b, nearPos))[0];
+    return `<div class="panel ${g.c} transit"><h3>${g.label}</h3><div class="near"><div class="near-name">${esc(stopName(s.name))}</div>` +
+      `<div class="near-meta">${distLabel(s.m)} · ~${Math.max(1, Math.round(s.m / 65))} MIN WALK · <a href="${walkLink(door || s)}" target="_blank" rel="noopener">DIRECTIONS ↗</a></div>` +
+      `${door ? `<div class="door"><b>CLOSEST ENTRANCE</b> ${esc(door.name)}</div>` : ''}</div>` +
+      `<ul class="deps">${g.err ? '<li class="lbl">Departures unavailable right now.</li>' : !deps ? '<li class="lbl">Loading…</li>' : deps.length ? deps.map(depRow).join('') : '<li class="lbl">Nothing in the next 2 hours.</li>'}</ul></div>`;
   }).join('');
 }
 async function loadNearDeps() {
   if (!near) return;
-  await Promise.all(near.groups.map(async (g) => {
+  const mine = near;
+  await Promise.all(mine.groups.map(async (g) => {
     try {
-      const r = await getJSON(`${TR_API}/stops/${g.stop.id}/departures?duration=60&results=20&${onlyProducts(g.products)}`);
-      g.deps = depsOf(r).filter((d) => d.line && g.products.includes(d.line.product)); g.err = false;
+      const r = await getJSON(`${TR_API}/v5/stoptimes?stopId=${encodeURIComponent(g.stop.parentId || g.stop.stopId)}&n=30&radius=150&mode=${g.modes.join(',')}&language=de`), seen = new Set();
+      g.deps = r.stopTimes.filter((d) => {
+        const k = [d.routeShortName, d.headsign, d.place.scheduledDeparture].join('|');
+        return g.modes.includes(d.mode) && d.place.name === g.stop.name && new Date(d.place.departure) < Date.now() + 7200000 && !seen.has(k) && seen.add(k);
+      });
+      g.err = false;
     } catch { g.err = !g.deps; }
   }));
-  renderNear();
+  if (near === mine) renderNear();
 }
 $('nearBtn').onclick = findNear;
 function startTransit() {
   if (trTimer) return;
-  loadTransit();
-  if (!near) findNear();
-  trTimer = setInterval(loadTransit, 30000);
-  trTick = setInterval(renderTransit, 10000);
+  if (near) loadNearDeps(); else findNear();
+  trTimer = setInterval(loadNearDeps, 60000);
+  trTick = setInterval(renderNear, 10000);
 }
 function stopTransit() { clearInterval(trTimer); clearInterval(trTick); trTimer = trTick = null; }
-
 
 /* ---------------- digital cards ---------------- */
 $('cardSwitch').addEventListener('click', (e) => {
@@ -675,7 +763,7 @@ $('cardSwitch').addEventListener('click', (e) => {
 });
 
 /* ---------------- boot ---------------- */
-const startTab = (location.hash.slice(1) || store.get('tab', 'time')).replace(/^trek$/, 'flights');
+const startTab = location.hash.slice(1) || store.get('tab', 'time');
 if (document.getElementById('view-' + startTab)) show(startTab);
 $('locName').textContent = place.name; $('heroCity').textContent = place.name;
 placeKaaba();

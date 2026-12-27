@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mohammad's Toolbox</title>
-<meta name="description" content="World clocks, Shia prayer times, Qibla compass, altitude, weather and a live flight radar.">
+<meta name="description" content="World clocks, Shia prayer times, Qibla compass, altitude, weather and Vienna public transport.">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 
@@ -161,50 +161,51 @@
       <p class="fine" id="wxUpdated">Live data: Open-Meteo (ECMWF / DWD ICON models).</p>
     </section>
 
-    <!-- ============ FLIGHTS ============ -->
-    <section id="view-flights" class="view" aria-label="Live flight radar">
-      <h2>FLIGHT RADAR · LIVE</h2>
-      <form class="fl-search" id="flFind">
-        <input id="flQ" type="search" placeholder="CALLSIGN OR HEX · e.g. AUA123" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Find a flight">
-        <button class="pill-btn c-orange" type="submit">FIND</button>
-      </form>
-      <div class="fl-mapwrap">
-        <iframe class="fl-map" id="flFrame" title="Live flight map" allow="geolocation; fullscreen" referrerpolicy="no-referrer"></iframe>
-        <button class="fl-full" id="flFull" type="button" aria-label="Full screen map">⛶</button>
-      </div>
-      <div class="fl-bar">
-        <select id="flZoom" aria-label="Zoom">
-          <option value="11">CITY</option><option value="9">VIENNA AREA</option><option value="7">AUSTRIA</option><option value="5">EUROPE</option>
-        </select>
-        <button class="pill-btn c-blue" id="flMe" type="button">CENTRE ON ME ⌖</button>
-      </div>
-      <a class="pill-btn c-gold wide" id="flOpen" href="https://globe.adsb.lol/" target="_blank" rel="noopener">OPEN FULL MAP IN SAFARI ↗</a>
-      <p class="fine">Tap a plane for its type, registration, route, altitude, speed, photo and track. The map's own buttons add trails, history replay, filters (military, altitude, type) and layers. Data: adsb.lol, a free community network of volunteer ADS-B receivers plus MLAT, the same kind of data Flightradar24 uses, but unfiltered: military, government and blocked aircraft appear too. No key, no account, no ads. If the map stays blank, use OPEN FULL MAP IN SAFARI.</p>
-    </section>
-
     <!-- ============ WIEN TRANSIT ============ -->
     <section id="view-wien" class="view" aria-label="Vienna transit">
-      <h2>WIEN · LIVE</h2>
-      <div class="lbl live"><span class="dot"></span><span id="trStatus">CONNECTING…</span></div>
-      <div class="panel c-red transit">
-        <h3>31 · CARABELLIGASSE → FLORIDSDORFER MARKT</h3>
-        <ul class="deps" id="depTo"><li class="lbl">–</li></ul>
-      </div>
-      <div class="panel c-peach transit">
-        <h3>31 · FLORIDSDORFER MARKT → CARABELLIGASSE</h3>
-        <ul class="deps" id="depBack"><li class="lbl">–</li></ul>
-      </div>
-      <div class="panel c-purple transit">
-        <h3>S-BAHN · FLORIDSDORF → PRATERSTERN</h3>
-        <ul class="deps" id="depS"><li class="lbl">–</li></ul>
-      </div>
-      <h2>NEAR YOU · LIVE</h2>
+      <h2>FROM HERE TO…</h2>
+      <form class="go-search" id="goForm">
+        <input id="goInput" type="search" enterkeyhint="go" autocomplete="off" autocorrect="off" placeholder="PLACE, ADDRESS OR STOP" aria-label="Where do you want to go?">
+        <button class="pill-btn c-orange" type="submit">GO</button>
+      </form>
+      <ul class="sug" id="goSug" hidden></ul>
+      <div class="lbl" id="goStatus" role="status">STARTS FROM YOUR CURRENT LOCATION</div>
+      <div id="goList"></div>
+      <h2>NEAR YOU</h2>
       <div class="lbl" id="nearStatus">Finding your location…</div>
       <div id="nearList"></div>
       <button class="pill-btn c-blue wide" id="nearBtn" type="button">FIND AGAIN ⌖</button>
       <a class="pill-btn c-purple wide" id="nenajBtn" href="https://maps.nenaj.at/wien#map=15.29/48.288461/16.414083/-22/56&amp;show=ubahn,fernbahnhof" target="_blank" rel="noopener">LIVE MAP · NENAJ.AT ↗</a>
       <a class="pill-btn c-orange wide" href="https://www.wienerlinien.at/wienmobil" target="_blank" rel="noopener">OPEN WIENMOBIL ↗</a>
-      <p class="fine">Tram 31 between Brünner Straße/Carabelligasse and Floridsdorfer Markt: departure → arrival, with live delays. S-Bahn: trains from Floridsdorf station to Praterstern with platform. NEAR YOU shows the closest train station, U-Bahn, tram and bus stop to your iPhone's location, each with its next departures. Refreshes every 30 seconds while this tab is open. The nenaj.at map can't be shown inside other sites (the site blocks it), so it opens in Safari, centred on your closest stop. Data: ÖBB / VAO via <a href="https://oebb.macistry.com" target="_blank" rel="noopener" style="color:var(--blue)">oebb.macistry.com</a>.</p>
+      <p class="fine">Times are from the timetable unless a row says LIVE, so check WienMobil for delays. Exits come from the walking path and the station entrances on OpenStreetMap; LIKELY means the path passes close to that exit. To find routes, your location is sent to Transitous, and the stations' positions to OpenStreetMap. Data: <a href="https://transitous.org/sources/" target="_blank" rel="noopener" style="color:var(--blue)">Transitous</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:var(--blue)">OpenStreetMap contributors</a>.</p>
+    </section>
+
+    <!-- ============ BOOKS ============ -->
+    <section id="view-books" class="view" aria-label="Books and audiobooks">
+      <h2>BOOKS</h2>
+      <div class="panel c-orange au" id="auBox" hidden>
+        <div class="au-top"><img id="auCover" alt="" hidden><div><div class="au-t" id="auTitle" dir="auto"></div><div class="bd" id="auAuthor" dir="auto"></div><div class="lbl" id="auChap" dir="auto"></div></div></div>
+        <input type="range" id="auSeek" min="0" max="1" step="any" value="0" aria-label="Position">
+        <div class="au-times"><span id="auNow">0:00</span><span id="auLeft">0:00</span></div>
+        <div class="au-keys">
+          <button class="pill-btn c-blue" id="auPrev" type="button" aria-label="Previous chapter">|◀&#xFE0E;</button>
+          <button class="pill-btn c-lilac" id="auBack" type="button" aria-label="Back 15 seconds">−15</button>
+          <button class="pill-btn c-orange" id="auPlay" type="button">▶&#xFE0E; PLAY</button>
+          <button class="pill-btn c-lilac" id="auFwd" type="button" aria-label="Forward 15 seconds">+15</button>
+          <button class="pill-btn c-blue" id="auNext" type="button" aria-label="Next chapter">▶&#xFE0E;|</button>
+        </div>
+        <div class="au-opts">
+          <label>SPEED <select id="auRate"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
+          <label>SLEEP <select id="auSleep"><option value="0">OFF</option><option value="15">15 MIN</option><option value="30">30 MIN</option><option value="45">45 MIN</option><option value="60">60 MIN</option><option value="c">END OF CHAPTER</option></select></label>
+        </div>
+        <div class="lbl"><span id="auTotal"></span> <span id="auSleepLeft"></span></div>
+        <details id="auChapters" hidden><summary>CHAPTERS</summary><ol id="auChapList"></ol></details>
+        <audio id="auEl" preload="metadata"></audio>
+      </div>
+      <label class="pill-btn c-gold wide bk-add">ADD BOOKS ＋<input type="file" id="bkFile" multiple></label>
+      <div class="lbl" id="bkStatus" role="status"></div>
+      <div id="bkList"></div>
+      <p class="fine">Books: EPUB, MOBI, AZW3, PDF, FB2, CBZ, TXT, HTML. Audio: M4B, M4A, M4R, MP3 and more. To add an MP3 book with many files, select them all together. Copy-protected books (Kindle, Audible, Apple Books) can't be opened. Your books stay on this iPhone and are never uploaded; deleting the app deletes them, so keep the original files.</p>
     </section>
 
     <!-- ============ MORE ============ -->
@@ -249,7 +250,7 @@
   <button data-view="prayer" class="c-lilac"><i>02</i>PRAYER</button>
   <button data-view="weather" class="c-peach"><i>03</i>WEATHER</button>
   <button data-view="wien" class="c-red"><i>04</i>WIEN</button>
-  <button data-view="flights" class="c-gold"><i>05</i>FLIGHTS</button>
+  <button data-view="books" class="c-gold"><i>05</i>BOOKS</button>
   <button data-view="more" class="c-blue"><i>06</i>MORE</button>
 </nav>
 
@@ -265,6 +266,7 @@ window.addEventListener('error', function () {
   } catch (e) {}
 });
 </script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=23"></script>
+<script type="module" src="books/library.js"></script>
 </body>
 </html>

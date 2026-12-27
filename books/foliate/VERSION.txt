@@ -1,0 +1,3 @@
+foliate-js, MIT licence, https://github.com/johnfactotum/foliate-js
+Unmodified copy of commit 78914aef4466eb960965702401634c2cb348e9b1 (2026-05-01), only the files the reader needs.
+vendor/pdfjs is Mozilla PDF.js (Apache 2.0); vendor/zip.js is BSD-3-Clause; vendor/fflate.js is MIT.
