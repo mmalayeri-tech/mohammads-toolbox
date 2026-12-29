@@ -17,19 +17,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 
-<!-- ======= top frame ======= -->
+<div class="topbar" id="topbar" aria-hidden="true"></div>
 <header class="head">
   <div class="elbow">
     <div class="seg s1"></div><div class="seg s2"></div><div class="seg s3"></div>
     <div class="head-in">
-      <div class="title">MOHAMMAD'S TOOLBOX</div>
+      <h1>Mohammad's Toolbox</h1>
       <div class="head-row">
-        <span class="sd">STARDATE <b id="stardate">–</b></span>
-        <button id="locBtn" class="pill-btn c-blue" aria-label="Update my location"><span id="locName">VIENNA</span></button>
+        <span class="sd">Stardate <b id="stardate">–</b></span>
+        <button id="locBtn" class="loc" aria-label="Update my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5 2.8 10.6c-.9.4-.8 1.7.2 1.9l7.3 1.2 1.2 7.3c.2 1 1.5 1.1 1.9.2z"/></svg><span id="locName">Vienna</span></button>
       </div>
     </div>
   </div>
@@ -47,21 +47,21 @@
   <main>
     <!-- ============ TIME ============ -->
     <section id="view-time" class="view active" aria-label="Time">
-      <h2>CHRONOMETER · <span id="heroCity">VIENNA</span></h2>
+      <h2>Chronometer · <span id="heroCity">Vienna</span></h2>
       <div class="panel c-orange big-time">
         <div class="bt" id="heroTime">--:--:--</div>
         <div class="bd" id="heroDate">–</div>
         <div class="kv">
-          <div><small>HIJRI</small><b id="hijri">–</b></div>
-          <div><small>PERSIAN</small><b id="persian">–</b></div>
+          <div><small>Hijri</small><b id="hijri">–</b></div>
+          <div><small>Persian</small><b id="persian">–</b></div>
         </div>
       </div>
 
       <button class="panel c-red next-mini" id="nextMini">
-        <small>NEXT PRAYER</small><b id="nextMiniName">–</b><span id="nextMiniIn">–</span>
+        <small>Next prayer</small><b id="nextMiniName">–</b><span id="nextMiniIn">–</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
 
-      <h2>CLOCK</h2>
+      <h2>Clock</h2>
       <div class="panel c-blue dialbox">
         <svg id="dialClock" viewBox="-100 -100 200 200" role="img" aria-label="Clock with hands">
           <circle class="dc-rim" r="96"/>
@@ -73,38 +73,38 @@
         </svg>
       </div>
 
-      <h2>ALTITUDE</h2>
+      <h2>Altitude</h2>
       <div class="panel c-peach altitude">
-        <div class="alt-main"><b id="altVal">–</b><span>M ABOVE<br>SEA LEVEL</span></div>
+        <div class="alt-main"><b id="altVal">–</b><span>m above sea level</span></div>
         <div class="kv">
-          <div><small>SOURCE</small><b id="altSrc">–</b></div>
-          <div><small>ACCURACY</small><b id="altAcc">–</b></div>
-          <div><small>GROUND ELEV.</small><b id="altGround">–</b></div>
-          <div><small>AIR PRESSURE</small><b id="altPres">–</b></div>
-          <div><small>WATER BOILS AT</small><b id="altBoil">–</b></div>
-          <div><small>VS. STEPHANSDOM</small><b id="altSteffl">–</b></div>
+          <div><small>Source</small><b id="altSrc">–</b></div>
+          <div><small>Accuracy</small><b id="altAcc">–</b></div>
+          <div><small>Ground elev.</small><b id="altGround">–</b></div>
+          <div><small>Air pressure</small><b id="altPres">–</b></div>
+          <div><small>Water boils at</small><b id="altBoil">–</b></div>
+          <div><small>vs. Stephansdom</small><b id="altSteffl">–</b></div>
         </div>
-        <button class="pill-btn c-peach wide" id="altBtn">MEASURE WITH GPS</button>
+        <button class="pill-btn c-peach wide" id="altBtn">Measure with GPS</button>
       </div>
 
-      <h2>WORLD CLOCKS</h2>
+      <h2>World clocks</h2>
       <div class="clocks" id="clocks"></div>
     </section>
 
     <!-- ============ PRAYER ============ -->
     <section id="view-prayer" class="view" aria-label="Prayer times">
-      <h2>NEXT · <span id="nextName">–</span></h2>
+      <h2>Next · <span id="nextName">–</span></h2>
       <div class="panel c-orange countdown">
         <div class="bt" id="nextIn">--:--:--</div>
-        <div class="bd" id="prayerPlace">JAFARI · VIENNA</div>
+        <div class="bd" id="prayerPlace">Jafari · Vienna</div>
       </div>
       <ul class="panel c-lilac list prayers" id="prayers"></ul>
       <div class="row">
-        <button class="pill-btn c-lilac" id="prevDay">◀ PREV</button>
-        <span id="prayerDate" class="lbl">TODAY</span>
-        <button class="pill-btn c-lilac" id="nextDay">NEXT ▶</button>
+        <button class="pill-btn round" id="prevDay" aria-label="Previous day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span id="prayerDate" class="lbl">Today</span>
+        <button class="pill-btn round" id="nextDay" aria-label="Next day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
-      <h2>QIBLA BEARING</h2>
+      <h2>Qibla bearing</h2>
       <div class="panel c-blue qibla-card">
         <div class="compass" id="compass">
           <div class="dial" id="dial">
@@ -116,105 +116,105 @@
           <div class="needle"></div>
         </div>
         <div class="kv kv3">
-          <div><small>QIBLA</small><b id="qBearing">–°</b></div>
-          <div><small>HEADING</small><b id="qHeading">–</b></div>
-          <div><small>TO MECCA</small><b id="qDist">– KM</b></div>
+          <div><small>Qibla</small><b id="qBearing">–°</b></div>
+          <div><small>Heading</small><b id="qHeading">–</b></div>
+          <div><small>To Mecca</small><b id="qDist">– KM</b></div>
         </div>
-        <div id="qStatus" class="qstatus">TAP START, HOLD PHONE FLAT</div>
-        <button class="pill-btn c-orange wide" id="compassBtn">START COMPASS</button>
+        <div id="qStatus" class="qstatus">Tap start, hold phone flat</div>
+        <button class="pill-btn main wide" id="compassBtn">Start compass</button>
       </div>
       <p class="fine">Keep the phone flat and away from magnets or metal. If it seems off, wave the phone in a figure-8 to calibrate.</p>
 
-      <h2>NOTIFICATIONS</h2>
+      <h2>Notifications</h2>
       <div class="panel c-gold notify">
         <p class="ntxt">Get an iPhone alert at every prayer time (Imsak too in Ramadan), and the evening before each occasion.</p>
-        <a class="pill-btn c-gold wide" href="webcal://mmalayeri-tech.github.io/mohammads-toolbox/prayers.ics">SUBSCRIBE · PRAYER ALERTS</a>
-        <p class="fine">After subscribing: <b>Settings → Apps → Calendar → Calendar Accounts → Subscribed Calendars → Prayer Times</b> → turn <b>Remove Alerts</b> OFF. Morning summary for the Shortcuts app: <a href="data/today.txt" style="color:var(--blue)">data/today.txt</a></p>
+        <a class="pill-btn c-gold wide" href="webcal://mmalayeri-tech.github.io/mohammads-toolbox/prayers.ics">Subscribe · prayer alerts</a>
+        <p class="fine">After subscribing: <b>Settings → Apps → Calendar → Calendar Accounts → Subscribed Calendars → Prayer Times</b> → turn <b>Remove Alerts</b> OFF. Morning summary for the Shortcuts app: <a href="data/today.txt">data/today.txt</a></p>
       </div>
-      <h2>UPCOMING OCCASIONS</h2>
+      <h2>Upcoming occasions</h2>
       <ul class="panel c-red list occasions" id="occasions"></ul>
       <p class="fine">Prayer method: Jafari / Leva Institute Qum — Fajr 16°, Maghrib 4°, Isha 14°, Imsak 10 min before Fajr, midnight = middle of sunset→Fajr. Calculated on your phone. Occasion dates follow the Umm al-Qura calendar; moon sighting in Iran or Iraq can differ by a day.</p>
     </section>
 
     <!-- ============ WEATHER ============ -->
     <section id="view-weather" class="view" aria-label="Weather">
-      <h2>ATMOSPHERE · <span id="wxPlace">VIENNA</span></h2>
+      <h2>Atmosphere · <span id="wxPlace">Vienna</span></h2>
       <div class="panel c-blue wx-now">
         <div class="wx-top">
           <div class="wx-temp"><span id="wxTemp">–</span><small>°C</small></div>
           <div class="wx-icon" id="wxIcon">⛅</div>
         </div>
-        <div class="bd"><span id="wxDesc">LOADING…</span> · <span id="wxFeels">–</span></div>
+        <div class="bd"><span id="wxDesc">Loading…</span> · <span id="wxFeels">–</span></div>
         <div class="kv">
-          <div><small>HUMIDITY</small><b id="wxHum">–%</b></div>
-          <div><small>DEW POINT</small><b id="wxDew">–°</b></div>
-          <div><small>WIND</small><b id="wxWind">–</b></div>
-          <div><small>PRESSURE</small><b id="wxPres">–</b></div>
-          <div><small>RAIN CHANCE</small><b id="wxPop">–%</b></div>
-          <div><small>UV INDEX</small><b id="wxUv">–</b></div>
-          <div><small>SUNRISE</small><b id="wxRise">–</b></div>
-          <div><small>SUNSET</small><b id="wxSet">–</b></div>
+          <div><small>Humidity</small><b id="wxHum">–%</b></div>
+          <div><small>Dew point</small><b id="wxDew">–°</b></div>
+          <div><small>Wind</small><b id="wxWind">–</b></div>
+          <div><small>Pressure</small><b id="wxPres">–</b></div>
+          <div><small>Rain chance</small><b id="wxPop">–%</b></div>
+          <div><small>UV index</small><b id="wxUv">–</b></div>
+          <div><small>Sunrise</small><b id="wxRise">–</b></div>
+          <div><small>Sunset</small><b id="wxSet">–</b></div>
         </div>
       </div>
-      <h2>PHOTO LIGHT</h2>
+      <h2>Photo light</h2>
       <div class="panel c-gold light">
         <div class="kv">
-          <div><small>MORNING BLUE HOUR</small><b id="lBlueAm">–</b></div>
-          <div><small>MORNING GOLDEN HOUR</small><b id="lGoldAm">–</b></div>
-          <div><small>EVENING GOLDEN HOUR</small><b id="lGoldPm">–</b></div>
-          <div><small>EVENING BLUE HOUR</small><b id="lBluePm">–</b></div>
+          <div><small>Morning blue hour</small><b id="lBlueAm">–</b></div>
+          <div><small>Morning golden hour</small><b id="lGoldAm">–</b></div>
+          <div><small>Evening golden hour</small><b id="lGoldPm">–</b></div>
+          <div><small>Evening blue hour</small><b id="lBluePm">–</b></div>
         </div>
       </div>
-      <h2>NEXT 24 HOURS</h2>
+      <h2>Next 24 hours</h2>
       <div class="hours" id="wxHours"></div>
-      <h2>7 DAYS</h2>
+      <h2>7 days</h2>
       <ul class="panel c-lilac list days" id="wxDays"></ul>
-      <a class="pill-btn c-orange wide" id="wetterLink" href="https://www.wetter.at/wetter/oesterreich/wien/wien" target="_blank" rel="noopener">OPEN WETTER.AT ↗</a>
+      <a class="pill-btn c-orange wide" id="wetterLink" href="https://www.wetter.at/wetter/oesterreich/wien/wien" target="_blank" rel="noopener">Open wetter.at ↗</a>
       <p class="fine" id="wxUpdated">Live data: Open-Meteo (ECMWF / DWD ICON models).</p>
     </section>
 
     <!-- ============ WIEN TRANSIT ============ -->
     <section id="view-wien" class="view" aria-label="Vienna transit">
-      <h2>FROM HERE TO…</h2>
+      <h2>From here to…</h2>
       <form class="go-search" id="goForm">
-        <input id="goInput" type="search" enterkeyhint="go" autocomplete="off" autocorrect="off" placeholder="PLACE, ADDRESS OR STOP" aria-label="Where do you want to go?">
-        <button class="pill-btn c-orange" type="submit">GO</button>
+        <input id="goInput" type="search" enterkeyhint="go" autocomplete="off" autocorrect="off" placeholder="Place, address or stop" aria-label="Where do you want to go?">
+        <button class="pill-btn main" type="submit">Go</button>
       </form>
       <ul class="sug" id="goSug" hidden></ul>
-      <div class="lbl" id="goStatus" role="status">STARTS FROM YOUR CURRENT LOCATION</div>
+      <div class="lbl" id="goStatus" role="status">Starts from your current location</div>
       <div id="goList"></div>
-      <h2>NEAR YOU</h2>
+      <h2>Near you</h2>
       <div class="lbl" id="nearStatus">Finding your location…</div>
       <div id="nearList"></div>
-      <button class="pill-btn c-blue wide" id="nearBtn" type="button">FIND AGAIN ⌖</button>
-      <a class="pill-btn c-purple wide" id="nenajBtn" href="https://maps.nenaj.at/wien#map=15.29/48.288461/16.414083/-22/56&amp;show=ubahn,fernbahnhof" target="_blank" rel="noopener">LIVE MAP · NENAJ.AT ↗</a>
-      <a class="pill-btn c-orange wide" href="https://www.wienerlinien.at/wienmobil" target="_blank" rel="noopener">OPEN WIENMOBIL ↗</a>
-      <p class="fine">Times are from the timetable unless a row says LIVE, so check WienMobil for delays. Exits come from the walking path and the station entrances on OpenStreetMap; LIKELY means the path passes close to that exit. To find routes, your location is sent to Transitous, and the stations' positions to OpenStreetMap. Data: <a href="https://transitous.org/sources/" target="_blank" rel="noopener" style="color:var(--blue)">Transitous</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:var(--blue)">OpenStreetMap contributors</a>.</p>
+      <button class="pill-btn c-blue wide" id="nearBtn" type="button">Find again ⌖</button>
+      <a class="pill-btn c-purple wide" id="nenajBtn" href="https://maps.nenaj.at/wien#map=15.29/48.288461/16.414083/-22/56&amp;show=ubahn,fernbahnhof" target="_blank" rel="noopener">Live map · nenaj.at ↗</a>
+      <a class="pill-btn c-orange wide" href="https://www.wienerlinien.at/wienmobil" target="_blank" rel="noopener">Open WienMobil ↗</a>
+      <p class="fine">Times are from the timetable unless a row says Live, so check WienMobil for delays. Exits come from the walking path and the station entrances on OpenStreetMap; “likely” means the path passes close to that exit. To find routes, your location is sent to Transitous, and the stations' positions to OpenStreetMap. Data: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
     </section>
 
     <!-- ============ BOOKS ============ -->
     <section id="view-books" class="view" aria-label="Books and audiobooks">
-      <h2>BOOKS</h2>
+      <h2>Books</h2>
       <div class="panel c-orange au" id="auBox" hidden>
         <div class="au-top"><img id="auCover" alt="" hidden><div><div class="au-t" id="auTitle" dir="auto"></div><div class="bd" id="auAuthor" dir="auto"></div><div class="lbl" id="auChap" dir="auto"></div></div></div>
         <input type="range" id="auSeek" min="0" max="1" step="any" value="0" aria-label="Position">
         <div class="au-times"><span id="auNow">0:00</span><span id="auLeft">0:00</span></div>
         <div class="au-keys">
-          <button class="pill-btn c-blue" id="auPrev" type="button" aria-label="Previous chapter">|◀&#xFE0E;</button>
+          <button class="pill-btn c-blue" id="auPrev" type="button" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12l-9-6zM6 6v12" fill="currentColor"/></svg></button>
           <button class="pill-btn c-lilac" id="auBack" type="button" aria-label="Back 15 seconds">−15</button>
-          <button class="pill-btn c-orange" id="auPlay" type="button">▶&#xFE0E; PLAY</button>
+          <button class="pill-btn main" id="auPlay" type="button">▶&#xFE0E; Play</button>
           <button class="pill-btn c-lilac" id="auFwd" type="button" aria-label="Forward 15 seconds">+15</button>
-          <button class="pill-btn c-blue" id="auNext" type="button" aria-label="Next chapter">▶&#xFE0E;|</button>
+          <button class="pill-btn c-blue" id="auNext" type="button" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l9-6zM18 6v12" fill="currentColor"/></svg></button>
         </div>
         <div class="au-opts">
-          <label>SPEED <select id="auRate"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
-          <label>SLEEP <select id="auSleep"><option value="0">OFF</option><option value="15">15 MIN</option><option value="30">30 MIN</option><option value="45">45 MIN</option><option value="60">60 MIN</option><option value="c">END OF CHAPTER</option></select></label>
+          <label>Speed <select id="auRate"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
+          <label>Sleep <select id="auSleep"><option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="c">End of chapter</option></select></label>
         </div>
         <div class="lbl"><span id="auTotal"></span> <span id="auSleepLeft"></span></div>
-        <details id="auChapters" hidden><summary>CHAPTERS</summary><ol id="auChapList"></ol></details>
+        <details id="auChapters" hidden><summary>Chapters</summary><ol id="auChapList"></ol></details>
         <audio id="auEl" preload="metadata"></audio>
       </div>
-      <label class="pill-btn c-gold wide bk-add">ADD BOOKS ＋<input type="file" id="bkFile" multiple></label>
+      <label class="pill-btn main wide bk-add">Add books<input type="file" id="bkFile" multiple></label>
       <div class="lbl" id="bkStatus" role="status"></div>
       <div id="bkList"></div>
       <p class="fine">Books: EPUB, MOBI, AZW3, PDF, FB2, CBZ, TXT, HTML. Audio: M4B, M4A, M4R, MP3 and more. To add an MP3 book with many files, select them all together. Copy-protected books (Kindle, Audible, Apple Books) can't be opened. Your books stay on this iPhone and are never uploaded; deleting the app deletes them, so keep the original files.</p>
@@ -222,26 +222,26 @@
 
     <!-- ============ MORE ============ -->
     <section id="view-more" class="view" aria-label="More tools">
-      <h2>DIGITAL CARDS</h2>
+      <h2>Digital cards</h2>
       <div class="card-switch" id="cardSwitch">
-        <button class="pill-btn c-orange on" data-card="card/">PERSONAL</button>
-        <button class="pill-btn c-red" data-card="card/vsn/">VULKAN SPIRIT NEWS</button>
+        <button class="c-orange on" aria-pressed="true" data-card="card/">Personal</button>
+        <button class="c-red" aria-pressed="false" data-card="card/vsn/">Vulkan Spirit News</button>
       </div>
       <div class="cardwrap"><iframe id="cardFrame" data-src="card/" title="Digital visiting card" allow="web-share; clipboard-write"></iframe></div>
-      <a class="pill-btn c-gold wide" id="cardOpen" href="card/" target="_blank" rel="noopener">OPEN CARD FULL SCREEN ↗</a>
-      <h2>TASBIH OF LADY FATIMA (S.A.)</h2>
+      <a class="pill-btn c-gold wide" id="cardOpen" href="card/" target="_blank" rel="noopener">Open card full screen ↗</a>
+      <h2>Tasbih of Lady Fatima (s.a.)</h2>
       <div class="panel c-lilac tasbih">
-        <div class="tas-phrase" id="tasPhrase">ALLĀHU AKBAR</div>
+        <div class="tas-phrase" id="tasPhrase">Allāhu Akbar</div>
         <div class="tas-ar" id="tasAr">اللهُ أَكْبَر</div>
         <button class="tas-btn" id="tasBtn"><span id="tasCount">0</span><small id="tasOf">/ 34</small></button>
-        <div class="row"><span class="lbl" id="tasTotal">TOTAL 0 / 100</span><button class="pill-btn c-red" id="tasReset">RESET</button></div>
+        <div class="row"><span class="lbl" id="tasTotal">Total 0 / 100</span><button class="pill-btn c-red" id="tasReset">Reset</button></div>
       </div>
-      <h2>LUNAR PHASE</h2>
+      <h2>Lunar phase</h2>
       <div class="panel c-blue moon">
         <div class="moon-icon" id="moonIcon">🌕</div>
         <div><b id="moonName">–</b><div class="bd" id="moonIllum">–</div></div>
       </div>
-      <h2>CURRENCY</h2>
+      <h2>Currency</h2>
       <div class="panel c-peach convert">
         <div class="conv-row">
           <input id="curAmt" type="number" inputmode="decimal" value="1" aria-label="Amount">
@@ -257,13 +257,15 @@
   </main>
 </div>
 
-<nav class="tabs" id="tabs">
-  <button data-view="time" class="c-orange active"><i>01</i>TIME</button>
-  <button data-view="prayer" class="c-lilac"><i>02</i>PRAYER</button>
-  <button data-view="weather" class="c-peach"><i>03</i>WEATHER</button>
-  <button data-view="wien" class="c-red"><i>04</i>WIEN</button>
-  <button data-view="books" class="c-gold"><i>05</i>BOOKS</button>
-  <button data-view="more" class="c-blue"><i>06</i>MORE</button>
+<div class="scrim" aria-hidden="true"></div>
+<nav class="tabs" id="tabs" aria-label="Sections">
+  <span class="tab-pill" id="tabPill" aria-hidden="true"></span>
+  <button data-view="time" class="c-orange active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg><span>Time</span></button>
+  <button data-view="prayer" class="c-lilac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z"/><path d="m16.8 3.6.8 1.9 2 .2-1.5 1.3.5 2-1.8-1.1L15 9l.5-2L14 5.700l2-.2z"/></svg><span>Prayer</span></button>
+  <button data-view="weather" class="c-peach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19.500a4 4 0 0 1-.4-8 5.500 5.500 0 0 1 10.500 1.400A3.300 3.300 0 0 1 17 19.500z"/><path d="M14.500 5.700a3.800 3.800 0 0 1 5.300 4.900M15.800 2.200v.9M21.500 4.300l-.7.7"/></svg><span>Weather</span></button>
+  <button data-view="wien" class="c-red"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="13" rx="3.500"/><path d="M5 12h14M9 2.500h6M12 2.500V5M8 21.500l1.500-3M16 21.500l-1.500-3M8.500 15.200h.01M15.500 15.200h.01"/></svg><span>Wien</span></button>
+  <button data-view="books" class="c-gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 4.800 7 4.300 3 4.500v14c4-.2 7 .3 9 2 2-1.700 5-2.200 9-2v-14c-4-.2-7 .3-9 2zM12 6.500v14"/></svg><span>Books</span></button>
+  <button data-view="more" class="c-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.600"/></svg><span>More</span></button>
 </nav>
 
 <script>
@@ -278,7 +280,7 @@ window.addEventListener('error', function () {
   } catch (e) {}
 });
 </script>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=25"></script>
 <script type="module" src="books/library.js"></script>
 </body>
 </html>

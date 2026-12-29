@@ -13,20 +13,96 @@ let place = store.get('place', VIENNA);
 const pad = (n) => String(n).padStart(2, '0');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* ---------------- motion ----------------
+   A spring starts from where the thing is on screen and keeps its speed when the target changes,
+   so every movement can be interrupted. damping 1 = no bounce; response = how quick, in seconds. */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function spring(apply, x = 0) {
+  let v = 0, goal = x, k = 0, c = 0, raf = 0, last = 0;
+  const step = (now) => {
+    let dt = Math.min(0.064, (now - last) / 1000); last = now;
+    for (; dt > 0; dt -= 0.004) { const h = Math.min(dt, 0.004); v += (k * (goal - x) - c * v) * h; x += v * h; }
+    if (Math.abs(goal - x) < 0.05 && Math.abs(v) < 1) { x = goal; v = 0; raf = 0; } else raf = requestAnimationFrame(step);
+    apply(x);
+  };
+  const me = {
+    get x() { return x; }, get goal() { return goal; },
+    set(n) { cancelAnimationFrame(raf); raf = 0; x = goal = n; v = 0; apply(x); },
+    to(n, { response = 0.35, damping = 1, velocity } = {}) {
+      if (calm.matches) return me.set(n);
+      const w = 2 * Math.PI / response; k = w * w; c = 2 * damping * w; goal = n;
+      if (velocity != null) v = velocity;
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
+    },
+  };
+  return me;
+}
+document.addEventListener('touchstart', () => {}, { passive: true }); // lets iPhone show :active while the finger is down
+
 /* ---------------- tabs ---------------- */
-const tabs = $('tabs');
-function show(view) {
+const tabs = $('tabs'), tabBtns = [...tabs.querySelectorAll('button')], pillEl = $('tabPill');
+const pill = spring((x) => { pillEl.style.transform = `translateX(${x.toFixed(2)}px)`; });
+let current = 'time';
+const markTab = (view) => tabBtns.forEach((b) => {
+  const on = b.dataset.view === view; b.classList.toggle('active', on);
+  if (on) pillEl.style.setProperty('--c', getComputedStyle(b).getPropertyValue('--c'));
+});
+const tabBtn = (view) => tabBtns.find((b) => b.dataset.view === view);
+function show(view, move) {
+  const changed = view !== current; current = view;
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
-  tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  markTab(view);
+  tabBtns.forEach((b) => { if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('topbar').textContent = tabBtn(view).textContent.trim();
+  pill.to(tabBtn(view).offsetLeft, move);
   store.set('tab', view);
-  window.scrollTo({ top: 0 });
+  if (changed || !move) window.scrollTo({ top: 0, behavior: changed || calm.matches ? 'auto' : 'smooth' });
+  if (!changed) return;
   if (view === 'more') { loadRates(); const f = $('cardFrame'); if (!f.src) f.src = f.dataset.src; }
   if (view === 'prayer') requestAnimationFrame(placeKaaba);
-  if (view === 'wien') startTransit(); else if (typeof stopTransit === 'function' && trTimer) stopTransit();
+  if (view === 'wien') startTransit(); else if (trTimer) stopTransit();
 }
 window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if ($('view-' + v)) show(v); });
 tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.view); });
 $('nextMini').addEventListener('click', () => show('prayer'));
+function fitPill() { pillEl.style.width = tabBtns[0].offsetWidth + 'px'; pill.set(tabBtn(current).offsetLeft); }
+
+/* slide a finger along the bar: the pill stays under it, resists at the ends, and a flick carries on to the next tab */
+let grab = null;
+const nearestTab = (x) => tabBtns.reduce((a, b) => (Math.abs(b.offsetLeft - x) < Math.abs(a.offsetLeft - x) ? b : a));
+const soft = (over, size) => (over * size * 0.55) / (size + 0.55 * Math.abs(over));
+tabs.addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary || e.button) return;
+  const x = e.clientX - tabs.getBoundingClientRect().left, w = pillEl.offsetWidth, on = x >= pill.x && x <= pill.x + w;
+  grab = { id: e.pointerId, from: e.clientX, off: on ? e.clientX - pill.x : e.clientX - x + w / 2, on, trail: [[e.timeStamp, on ? pill.x : x - w / 2]], moving: false };
+});
+tabs.addEventListener('pointermove', (e) => {
+  if (!grab || e.pointerId !== grab.id) return;
+  if (!grab.moving) {
+    if (Math.abs(e.clientX - grab.from) < 8) return;
+    grab.moving = true; tabs.setPointerCapture(e.pointerId);
+    if (grab.on) grab.off += 8 * Math.sign(e.clientX - grab.from); // no jump when the drag starts
+  }
+  const min = tabBtns[0].offsetLeft, max = tabBtns[tabBtns.length - 1].offsetLeft, w = pillEl.offsetWidth;
+  let x = e.clientX - grab.off;
+  if (x < min) x = min + soft(x - min, w); else if (x > max) x = max + soft(x - max, w);
+  grab.trail.push([e.timeStamp, x]); if (grab.trail.length > 6) grab.trail.shift();
+  if (grab.on || Math.abs(pill.x - x) < 2) { grab.on = true; pill.set(x); } else pill.to(x, { response: 0.14 });
+  markTab(nearestTab(x).dataset.view);
+});
+tabs.addEventListener('pointerup', (e) => {
+  const g = grab; if (!g || e.pointerId !== g.id) return; grab = null;
+  if (!g.moving) return; // a plain tap: the click does it
+  const t = g.trail.filter((p) => e.timeStamp - p[0] < 100), a = t[0], b = t[t.length - 1];
+  const v = a && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0;
+  const w = pillEl.offsetWidth, land = pill.x + Math.max(-w, Math.min(w, v / 1000 * 0.99 / 0.01)); // where a flick would come to rest, one tab further at most
+  show(nearestTab(land).dataset.view, { response: 0.35, damping: 0.8, velocity: v });
+});
+tabs.addEventListener('pointercancel', () => { if (grab && grab.moving) { markTab(current); pill.to(tabBtn(current).offsetLeft); } grab = null; });
+
+/* the small title fades in exactly as the large one leaves */
+const onScroll = () => { $('topbar').style.opacity = Math.max(0, Math.min(1, (window.scrollY - 70) / 30)); };
+window.addEventListener('scroll', onScroll, { passive: true });
 
 /* ---------------- clocks ---------------- */
 const ZONES = [
@@ -203,6 +279,7 @@ function distanceKm(a, b) {
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 }
 let qibla = 0, heading = null, wasAligned = false;
+const dialTurn = spring((a) => { $('dial').style.transform = `rotate(${a.toFixed(2)}deg)`; });
 function placeKaaba() {
   qibla = qiblaBearing(place.lat, place.lon);
   const r = $('dial').offsetWidth * 0.36 || 100;
@@ -213,7 +290,8 @@ function placeKaaba() {
 }
 function onHeading(h) {
   heading = fix(h, 360);
-  $('dial').style.transform = `rotate(${-heading}deg)`;
+  const turn = fix(-heading - dialTurn.goal + 180, 360) - 180; // the short way round, also across north
+  dialTurn.to(dialTurn.goal + turn, { response: 0.3 });
   $('qHeading').textContent = Math.round(heading) + '°';
   const diff = ((qibla - heading + 540) % 360) - 180;
   const aligned = Math.abs(diff) < 4;
@@ -344,8 +422,9 @@ function renderTas() {
   $('tasPhrase').textContent = tas >= 100 ? 'Completed ✓' : s.en;
   $('tasAr').textContent = tas >= 100 ? 'تقبّل الله' : s.ar;
   $('tasCount').textContent = Math.min(left, s.n);
-  $('tasOf').textContent = '/ ' + s.n;
-  $('tasTotal').textContent = `Total ${tas} / 100`;
+  $('tasOf').textContent = 'of ' + s.n;
+  $('tasBtn').style.setProperty('--p', Math.min(1, left / s.n));
+  $('tasTotal').textContent = `${tas} of 100 in total`;
 }
 $('tasBtn').onclick = () => {
   if (tas >= 100) return;
@@ -411,13 +490,13 @@ function renderAlt() {
   const alt = gpsAlt != null ? gpsAlt : ground;
   $('altVal').textContent = alt != null ? Math.round(alt) : '–';
   $('railAlt').textContent = alt != null ? Math.round(alt) : '–';
-  $('altSrc').textContent = gpsAlt != null ? 'LIVE GPS' : ground != null ? 'MAP TERRAIN' : '–';
-  $('altAcc').textContent = gpsAlt != null ? (gpsAcc ? '± ' + Math.round(gpsAcc) + ' M' : 'GPS') : ground != null ? '± ~10 M' : '–';
-  $('altGround').textContent = ground != null ? Math.round(ground) + ' M' : '–';
-  $('altPres').textContent = surf ? Math.round(surf) + ' HPA' : '–';
+  $('altSrc').textContent = gpsAlt != null ? 'Live GPS' : ground != null ? 'Map terrain' : '–';
+  $('altAcc').textContent = gpsAlt != null ? (gpsAcc ? '± ' + Math.round(gpsAcc) + ' m' : 'GPS') : ground != null ? '± ~10 m' : '–';
+  $('altGround').textContent = ground != null ? Math.round(ground) + ' m' : '–';
+  $('altPres').textContent = surf ? Math.round(surf) + ' hPa' : '–';
   const p = surf || (alt != null ? 1013.25 * Math.pow(1 - alt / 44330, 5.255) : null);
   $('altBoil').textContent = p ? (100 - (1013.25 - p) * 0.0277).toFixed(1) + ' °C' : '–';
-  if (alt != null) { const d = Math.round(alt - STEFFL_TOP); $('altSteffl').textContent = d < 0 ? `${-d} M BELOW TIP` : `${d} M ABOVE TIP`; }
+  if (alt != null) { const d = Math.round(alt - STEFFL_TOP); $('altSteffl').textContent = d < 0 ? `${-d} m below tip` : `${d} m above tip`; }
   $('altBtn').style.display = altWatch != null ? 'none' : 'block';
 }
 function startAlt() {
@@ -425,7 +504,7 @@ function startAlt() {
   altWatch = navigator.geolocation.watchPosition((pos) => {
     if (pos.coords.altitude != null) { gpsAlt = pos.coords.altitude; gpsAcc = pos.coords.altitudeAccuracy; }
     store.set('geo', true); renderAlt();
-  }, () => { if (altWatch != null) navigator.geolocation.clearWatch(altWatch); altWatch = null; renderAlt(); $('altSrc').textContent = 'LOCATION OFF'; },
+  }, () => { if (altWatch != null) navigator.geolocation.clearWatch(altWatch); altWatch = null; renderAlt(); $('altSrc').textContent = 'Location off'; },
   { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
   renderAlt();
 }
@@ -481,7 +560,7 @@ function renderOccasions() {
   $('occasions').innerHTML = out.slice(0, 8).map((o) => {
     const greg = o.d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
     const sub = o.hijri && hijriFmt ? `${greg} · ${hijriFmt.format(o.d).replace(/ AH$/, '')}` : greg;
-    const left = o.i === 0 ? 'TODAY' : o.i === 1 ? 'TOMORROW' : `IN ${o.i} DAYS`;
+    const left = o.i === 0 ? 'Today' : o.i === 1 ? 'Tomorrow' : `In ${o.i} days`;
     return `<li class="${o.i <= 14 ? 'soon' : ''}"><span><span class="o-name">${esc(o.name)}</span><span class="o-date">${sub}</span></span><span class="o-in">${left}</span></li>`;
   }).join('');
 }
@@ -532,10 +611,10 @@ const OSM_APIS = ['https://overpass-api.de/api/interpreter', 'https://overpass.p
 const RAIL = ['SUBURBAN', 'REGIONAL_RAIL', 'REGIONAL_FAST_RAIL', 'LONG_DISTANCE', 'HIGHSPEED_RAIL', 'NIGHT_RAIL']; // not 'RAIL': there it also means U-Bahn
 const STATION = [...RAIL, 'SUBWAY'];
 const MODES = [
-  { key: 'train', label: 'S-BAHN · TRAIN', c: 'c-purple', modes: RAIL },
-  { key: 'subway', label: 'U-BAHN', c: 'c-orange', modes: ['SUBWAY'] },
-  { key: 'tram', label: 'TRAM', c: 'c-red', modes: ['TRAM'] },
-  { key: 'bus', label: 'BUS', c: 'c-blue', modes: ['BUS'] },
+  { key: 'train', label: 'S-Bahn and train', c: 'c-purple', modes: RAIL },
+  { key: 'subway', label: 'U-Bahn', c: 'c-orange', modes: ['SUBWAY'] },
+  { key: 'tram', label: 'Tram', c: 'c-red', modes: ['TRAM'] },
+  { key: 'bus', label: 'Bus', c: 'c-blue', modes: ['BUS'] },
 ];
 let trTimer = null, trTick = null, near = null, nearPos = null, goTo = null, goRun = 0, sugRun = 0, sugTimer = null;
 
@@ -547,11 +626,11 @@ async function getJSON(url, opts = {}) {
 const lineName = (l) => (l.routeShortName || l.displayName || l.mode || '').replace(/^([A-Z]+) \d{3,}$/, '$1'); // "REX 2258" -> "REX"
 const stopName = (n) => (n || '').replace(/^Wien\s+/, '');
 const metres = (a, b) => distanceKm(a, b) * 1000;
-const distLabel = (m) => (m >= 1000 ? (m / 1000).toFixed(1) + ' KM' : Math.round(m / 10) * 10 + ' M');
+const distLabel = (m) => (m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m / 10) * 10 + ' m');
 const clockAt = (iso) => fmt('Europe/Vienna', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
-const minsLabel = (iso) => { const m = Math.floor((new Date(iso) - Date.now()) / 60000); return m <= 0 ? 'NOW' : m >= 60 ? clockAt(iso) : m + '′'; };
+const minsLabel = (iso) => { const m = Math.floor((new Date(iso) - Date.now()) / 60000); return m <= 0 ? 'Now' : m >= 60 ? clockAt(iso) : m + ' min'; };
 const walkLink = (p) => `https://maps.apple.com/?daddr=${p.lat},${p.lon}&dirflg=w`;
-const LOC_OFF = 'Location is off. Allow it in Settings → Privacy → Location Services → Safari Websites, then tap FIND AGAIN.';
+const LOC_OFF = 'Location is off. Allow it in Settings → Privacy → Location Services → Safari Websites, then tap Find again.';
 const herePos = (maxAge) => new Promise((ok, no) => {
   if (!navigator.geolocation) return no(new Error('location'));
   navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lon: p.coords.longitude }), () => no(new Error('location')),
@@ -610,7 +689,7 @@ async function suggest(text) {
     const seen = new Set();
     const hits = list.map((g) => ({ name: stopName(g.name) + (g.type === 'ADDRESS' && g.houseNumber && !g.name.includes(g.houseNumber) ? ' ' + g.houseNumber : ''), sub: areaOf(g), stop: g.type === 'STOP', lat: g.lat, lon: g.lon }))
       .filter((h) => { const k = h.name + h.stop + h.sub; return !seen.has(k) && seen.add(k); }).slice(0, 6);
-    $('goSug').innerHTML = hits.length ? hits.map((h, i) => `<li><button type="button" data-i="${i}">${esc(h.name)}<small>${h.stop ? 'STOP' : 'PLACE'}${h.sub ? ' · ' + esc(h.sub) : ''}</small></button></li>`).join('') : '<li class="lbl">Nothing found.</li>';
+    $('goSug').innerHTML = hits.length ? hits.map((h, i) => `<li><button type="button" data-i="${i}">${esc(h.name)}<small>${h.stop ? 'Stop' : 'Place'}${h.sub ? ' · ' + esc(h.sub) : ''}</small></button></li>`).join('') : '<li class="lbl">Nothing found.</li>';
     $('goSug').hits = hits; $('goSug').hidden = false;
     return hits;
   } catch {
@@ -635,7 +714,7 @@ $('goForm').addEventListener('submit', async (e) => {
   const v = $('goInput').value.trim();
   if (goTo && v === goTo.name) return planRoute();
   if (v.length < 2) return;
-  goRun++; goTo = null; $('goList').innerHTML = ''; $('goStatus').textContent = 'STARTS FROM YOUR CURRENT LOCATION';
+  goRun++; goTo = null; $('goList').innerHTML = ''; $('goStatus').textContent = 'Starts from your current location';
   const hits = await suggest(v);
   if (hits && hits.length) pick(hits[0]);
 });
@@ -643,30 +722,30 @@ $('goForm').addEventListener('submit', async (e) => {
 /* ---- the way there ---- */
 async function planRoute() {
   const run = ++goRun, to = goTo;
-  $('goList').innerHTML = ''; $('goStatus').textContent = 'FINDING YOUR LOCATION…';
+  $('goList').innerHTML = ''; $('goStatus').textContent = 'Finding your location…';
   try {
     const from = await herePos(15000);
     if (run !== goRun) return;
-    nearPos = from; $('goStatus').textContent = 'FINDING THE WAY…';
+    nearPos = from; $('goStatus').textContent = 'Finding the way…';
     const r = await getJSON(`${TR_API}/v5/plan?fromPlace=${from.lat.toFixed(5)},${from.lon.toFixed(5)}&toPlace=${to.lat},${to.lon}&numItineraries=3&language=de`);
     if (run !== goRun) return;
     const walk = (r.direct || []).filter((i) => i.legs.every((l) => l.mode === 'WALK')).sort((a, b) => a.duration - b.duration)[0];
     let ways = (r.itineraries || []).filter((i) => !i.legs.some((l) => l.cancelled)).slice(0, 3);
     if (walk && (walk.duration <= 900 || !ways.length)) ways = [walk, ...ways].slice(0, 3);
-    if (!ways.length) { $('goStatus').textContent = 'NO CONNECTION FOUND'; return; }
-    $('goStatus').textContent = `YOU → ${to.name}`;
+    if (!ways.length) { $('goStatus').textContent = 'No connection found'; return; }
+    $('goStatus').textContent = `You → ${to.name}`;
     renderWays(ways, false);
     const stations = [];
     ways.forEach((w) => w.legs.forEach((l) => { if (STATION.includes(l.mode)) stations.push(l.from, l.to); }));
     await loadDoors(stations);
     if (run === goRun) renderWays(ways, true);
   } catch (e) {
-    if (run === goRun) $('goStatus').textContent = e.message === 'location' ? LOC_OFF.replace('FIND AGAIN', 'GO') : 'Routes are not reachable right now.';
+    if (run === goRun) $('goStatus').textContent = e.message === 'location' ? LOC_OFF.replace('Find again', 'Go') : 'Routes are not reachable right now.';
   }
 }
 function doorLine(kind, leg, station, ready) {
   const d = doorOnPath(leg, station), known = doorCache.get(doorKey(station));
-  if (d) return `<div class="door"><b>${kind}</b> ${esc(d.name)}${d.sure ? '' : ' <small>(LIKELY)</small>'}${d.step ? ' <small>STEP-FREE</small>' : ''} <a href="${walkLink(d)}" target="_blank" rel="noopener">MAP&nbsp;↗</a></div>`;
+  if (d) return `<div class="door"><b>${kind}</b> ${esc(d.name)}${d.sure ? '' : ' <small>(likely)</small>'}${d.step ? ' <small>step-free</small>' : ''} <a href="${walkLink(d)}" target="_blank" rel="noopener">Map&nbsp;↗</a></div>`;
   return `<div class="door none">${!ready ? `Checking ${kind.toLowerCase()}…` : known ? `${kind} not mapped for this path – follow the signs` : `Could not load the ${kind.toLowerCase()}s`}</div>`;
 }
 function wayStep(legs, i, ready) {
@@ -674,26 +753,26 @@ function wayStep(legs, i, ready) {
   if (l.mode === 'WALK') {
     const out = prev && STATION.includes(prev.mode), into = next && STATION.includes(next.mode), m = l.distance || 0;
     const min = Math.max(1, Math.round(l.duration / 60));
-    if (out && into) return `<li><span class="dl wk">↻</span><div><div class="st">Change to ${esc(lineName(next))}</div><small>${min} MIN · ${distLabel(m)}${stopName(prev.to.name) === stopName(next.from.name) ? ' · INSIDE ' + esc(stopName(next.from.name)) : ' · TO ' + esc(stopName(next.from.name))}</small></div></li>`;
+    if (out && into) return `<li><span class="dl wk">↻</span><div><div class="st">Change to ${esc(lineName(next))}</div><small>${min} min · ${distLabel(m)}${stopName(prev.to.name) === stopName(next.from.name) ? ' · inside ' + esc(stopName(next.from.name)) : ' · to ' + esc(stopName(next.from.name))}</small></div></li>`;
     const target = next ? stopName(next.from.name) : goTo.name, dest = next ? next.from : goTo;
     const by = {}; (l.steps || []).forEach((s) => { if (/[a-zäöüß]{3}/i.test(s.streetName || '')) by[s.streetName] = (by[s.streetName] || 0) + s.distance; });
     const via = Object.keys(by).filter((k) => by[k] >= 30).slice(0, 3);
-    return `<li><span class="dl wk">🚶</span><div>${out ? doorLine('EXIT', l, prev.to, ready) : ''}` +
-      `<div class="st">Walk to ${esc(target)}</div><small>${min} MIN · ${distLabel(m)}${via.length ? ' · VIA ' + esc(via.join(', ')) : ''} · <a href="${walkLink(dest)}" target="_blank" rel="noopener">MAP&nbsp;↗</a></small>` +
-      `${into ? doorLine('ENTRANCE', l, next.from, ready) : ''}</div></li>`;
+    return `<li><span class="dl wk">🚶</span><div>${out ? doorLine('Exit', l, prev.to, ready) : ''}` +
+      `<div class="st">Walk to ${esc(target)}</div><small>${min} min · ${distLabel(m)}${via.length ? ' · via ' + esc(via.join(', ')) : ''} · <a href="${walkLink(dest)}" target="_blank" rel="noopener">Map&nbsp;↗</a></small>` +
+      `${into ? doorLine('Entrance', l, next.from, ready) : ''}</div></li>`;
   }
   const n = (l.intermediateStops || []).length + 1, track = l.from.track, group = MODES.find((m) => m.modes.includes(l.mode));
   return `<li class="${group ? group.c : 'c-tan'}"><span class="dl">${esc(lineName(l))}</span><div>` +
     `<div class="st">${esc(stopName(l.from.name))} → ${esc(stopName(l.to.name))}</div>` +
-    `<small>${clockAt(l.startTime)} · DIRECTION ${esc(stopName(l.headsign))}${track ? ' · PL. ' + esc(track) : ''}</small>` +
-    `<small>GET OFF AFTER ${n} STOP${n > 1 ? 'S' : ''} · ${clockAt(l.endTime)}${l.realTime ? ' · <em>LIVE</em>' : ''}</small></div></li>`;
+    `<small>${clockAt(l.startTime)} · direction ${esc(stopName(l.headsign))}${track ? ' · pl. ' + esc(track) : ''}</small>` +
+    `<small>Get off after ${n} stop${n > 1 ? 's' : ''} · ${clockAt(l.endTime)}${l.realTime ? ' · <em>live</em>' : ''}</small></div></li>`;
 }
 function renderWays(ways, ready) {
   const open = [...$('goList').querySelectorAll('details')].map((d) => d.open);
   $('goList').innerHTML = ways.map((w, i) => {
     const rides = w.legs.filter((l) => l.mode !== 'WALK').map(lineName);
-    return `<details class="panel c-gold way"${(open.length ? open[i] : i === 0) ? ' open' : ''}><summary><span>${rides.length ? esc(rides.join(' → ')) : 'ON FOOT'}</span><b>${Math.round(w.duration / 60)} MIN</b>` +
-      `<small>${rides.length ? `LEAVE ${clockAt(w.startTime)} · ` : ''}ARRIVE ${clockAt(w.endTime)}</small></summary><ol class="steps">${w.legs.map((l, k) => wayStep(w.legs, k, ready)).join('')}</ol></details>`;
+    return `<details class="panel c-gold way"${(open.length ? open[i] : i === 0) ? ' open' : ''}><summary><span>${rides.length ? esc(rides.join(' → ')) : 'On foot'}</span><b>${Math.round(w.duration / 60)} min</b>` +
+      `<small>${rides.length ? `Leave ${clockAt(w.startTime)} · ` : ''}${rides.length ? 'arrive' : 'Arrive'} ${clockAt(w.endTime)}</small></summary><ol class="steps">${w.legs.map((l, k) => wayStep(w.legs, k, ready)).join('')}</ol></details>`;
   }).join('');
 }
 
@@ -715,7 +794,7 @@ async function findNear() {
     near = { groups };
     const s = (groups.find((g) => g.key === 'train') || groups[0]).stop;
     $('nenajBtn').href = `https://maps.nenaj.at/wien#map=15.5/${s.lat}/${s.lon}/0/0&show=ubahn,fernbahnhof`;
-    $('nearStatus').textContent = 'CLOSEST STOP OF EACH KIND';
+    $('nearStatus').textContent = 'Closest stop of each kind';
     renderNear(); loadNearDeps();
     const mine = near;
     await loadDoors(groups.filter((g) => g.key === 'train' || g.key === 'subway').map((g) => g.stop));
@@ -724,9 +803,9 @@ async function findNear() {
 }
 function depRow(d) {
   const p = d.place, delay = d.realTime ? Math.round((new Date(p.departure) - new Date(p.scheduledDeparture)) / 60000) : 0, cx = d.cancelled || p.cancelled;
-  const meta = `${clockAt(p.scheduledDeparture)}${delay > 0 ? ` <em>+${delay}</em>` : ''}${p.track ? ` · PL. ${esc(p.track)}` : ''}${d.realTime ? ' · LIVE' : ''}`;
+  const meta = `${clockAt(p.scheduledDeparture)}${delay > 0 ? ` <em>+${delay}</em>` : ''}${p.track ? ` · pl. ${esc(p.track)}` : ''}${d.realTime ? ' · live' : ''}`;
   return `<li class="${cx ? 'cx' : ''}"><span class="dl">${esc(lineName(d))}</span>` +
-    `<span class="dd">${esc(stopName(d.headsign))}<small>${cx ? 'CANCELLED' : meta}</small></span><span class="dc">${cx ? '✕' : minsLabel(p.departure)}</span></li>`;
+    `<span class="dd">${esc(stopName(d.headsign))}<small>${cx ? 'Cancelled' : meta}</small></span><span class="dc">${cx ? '✕' : minsLabel(p.departure)}</span></li>`;
 }
 function renderNear() {
   if (!near) return;
@@ -735,8 +814,8 @@ function renderNear() {
     const doors = (g.key === 'train' || g.key === 'subway') && doorCache.get(doorKey(s));
     const door = doors && nearPos && doors.filter((d) => d.name && metres(d, s) <= 250).sort((a, b) => metres(a, nearPos) - metres(b, nearPos))[0];
     return `<div class="panel ${g.c} transit"><h3>${g.label}</h3><div class="near"><div class="near-name">${esc(stopName(s.name))}</div>` +
-      `<div class="near-meta">${distLabel(s.m)} · ~${Math.max(1, Math.round(s.m / 65))} MIN WALK · <a href="${walkLink(door || s)}" target="_blank" rel="noopener">DIRECTIONS ↗</a></div>` +
-      `${door ? `<div class="door"><b>CLOSEST ENTRANCE</b> ${esc(door.name)}</div>` : ''}</div>` +
+      `<div class="near-meta">${distLabel(s.m)} · ~${Math.max(1, Math.round(s.m / 65))} min walk · <a href="${walkLink(door || s)}" target="_blank" rel="noopener">Directions ↗</a></div>` +
+      `${door ? `<div class="door"><b>Closest entrance</b> ${esc(door.name)}</div>` : ''}</div>` +
       `<ul class="deps">${g.err ? '<li class="lbl">Departures unavailable right now.</li>' : !deps ? '<li class="lbl">Loading…</li>' : deps.length ? deps.map(depRow).join('') : '<li class="lbl">Nothing in the next 2 hours.</li>'}</ul></div>`;
   }).join('');
 }
@@ -767,7 +846,7 @@ function stopTransit() { clearInterval(trTimer); clearInterval(trTick); trTimer 
 /* ---------------- digital cards ---------------- */
 $('cardSwitch').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  $('cardSwitch').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  $('cardSwitch').querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
   $('cardFrame').src = b.dataset.card; $('cardOpen').href = b.dataset.card;
 });
 
@@ -785,7 +864,8 @@ requestAnimationFrame(frame);
 loadWeather();
 setInterval(loadWeather, 10 * 60000);
 if (store.get('geo', false)) locate(false);
-window.addEventListener('resize', placeKaaba);
+fitPill();
+window.addEventListener('resize', () => { placeKaaba(); fitPill(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { stopAlt(); stopTransit(); return; }
   if ($('view-wien').classList.contains('active')) startTransit();

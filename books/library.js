@@ -21,9 +21,9 @@ async function render() {
     const p = load('pos', b.id, {}), audio = b.kind === 'audio';
     return `<div class="panel ${audio ? 'c-lilac' : 'c-blue'} bk"><button type="button" class="bk-open" data-open="${b.id}">` +
       `${b.cover ? `<img src="${b.cover}" alt="">` : `<span class="bk-nocover">${esc(b.ext.toUpperCase())}</span>`}` +
-      `<span class="bk-t"><b dir="auto">${esc(b.title)}</b><span dir="auto">${esc(b.author)}</span><small>${audio ? 'AUDIO · ' + (b.duration ? clock(b.duration) : b.ext.toUpperCase()) : b.ext.toUpperCase()} · ${mb(b.size)}${p.f ? ` · ${Math.round(p.f * 100)}%` : ''}</small></span></button>` +
+      `<span class="bk-t"><b dir="auto">${esc(b.title)}</b><span dir="auto">${esc(b.author)}</span><small>${audio ? 'Audio · ' + (b.duration ? clock(b.duration) : b.ext.toUpperCase()) : b.ext.toUpperCase()} · ${mb(b.size)}${p.f ? ` · ${Math.round(p.f * 100)}%` : ''}</small></span></button>` +
       `<button type="button" class="bk-del" data-del="${b.id}" aria-label="Delete ${esc(b.title)}">✕</button></div>`;
-  }).join('') : '<p class="fine">No books yet. Tap ADD BOOKS and choose files from your iPhone.</p>';
+  }).join('') : '<p class="fine">No books yet. Tap Add books and choose files from your iPhone.</p>';
 }
 $('bkList').addEventListener('click', async (e) => {
   const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
@@ -54,7 +54,7 @@ async function importFiles(files) {
   try { navigator.storage && navigator.storage.persist && await navigator.storage.persist(); } catch {}
   const audio = [];
   for (const [i, f] of files.entries()) {
-    const ext = extOf(f.name); say(`READING ${i + 1} OF ${files.length} · ${f.name}`);
+    const ext = extOf(f.name); say(`Reading ${i + 1} of ${files.length} · ${f.name}`);
     if (LOCKED.includes(ext)) bad.push(`${f.name} is copy-protected, so it only opens in the app it was bought for`);
     else if (MIME[ext]) {
       const blob = f.slice(0, f.size, MIME[ext]), tags = await readTags(f, ext), probe = await duration(blob);
@@ -83,11 +83,11 @@ async function importFiles(files) {
       if (ch.length > 1) ch.forEach((c, k) => chapters.push({ track: i, start: k ? c.start : 0, title: c.title || `Chapter ${chapters.length + 1}` }));
       else chapters.push({ track: i, start: 0, title: one ? '' : a.tags.title || plainName(a.f.name) });
     });
-    say('SAVING…');
+    say('Saving…');
     await keep({ kind: 'audio', ext: g[0].ext, size: g.reduce((s, a) => s + a.f.size, 0), title: (one ? t.title || t.album || plainName(g[0].f.name) : t.album || plainName(g[0].f.name).replace(/\d+/g, '').replace(/^[\s._-]+|[\s._-]+$/g, '') || plainName(g[0].f.name)), author: t.author || '',
       cover: await thumb((g.find((a) => a.tags.cover) || { tags: {} }).tags.cover), durations: g.map((a) => a.duration), duration: g.reduce((s, a) => s + a.duration, 0), chapters }, g.map((a) => a.blob));
   }
-  say([ok ? `${ok} ADDED` : '', ...bad].filter(Boolean).join('\n'));
+  say([ok ? `${ok} added` : '', ...bad].filter(Boolean).join('\n'));
   busy = false; render();
 }
 /* seconds; 0 = unknown, null = cannot be played */
@@ -120,7 +120,7 @@ function setTrack(t, time, play) {
   url = URL.createObjectURL(blobs[t]); au.src = url; au.load(); rate();
   if (play) start();
 }
-const start = () => au.play().catch((e) => { if (e.name !== 'AbortError') $('auChap').textContent = e.name === 'NotAllowedError' ? 'TAP PLAY' : 'THIS FILE CANNOT BE PLAYED'; });
+const start = () => au.play().catch((e) => { if (e.name !== 'AbortError') $('auChap').textContent = e.name === 'NotAllowedError' ? 'Tap Play' : 'This file cannot be played'; });
 const rate = () => { const r = +$('auRate').value; au.defaultPlaybackRate = r; au.playbackRate = r; au.preservesPitch = true; };
 async function openAudio(b, play) {
   if (now && now.id === b.id) { if (play && au.paused) start(); $('auBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
@@ -160,12 +160,12 @@ function goChapter(i) {
 function paint() {
   if (!now) return;
   const i = chapterAt(), c = now.chapters[i], a = c.start, z = chapterEnd(i), t = here();
-  $('auPlay').textContent = au.paused ? '▶\uFE0E PLAY' : '❚❚ PAUSE';
+  $('auPlay').textContent = au.paused ? '▶\uFE0E Play' : '❚❚ Pause';
   $('auChap').textContent = now.chapters.length > 1 ? `${i + 1}/${now.chapters.length} · ${c.title}` : '';
   if (!dragging) { $('auSeek').max = Math.max(1, z - a); $('auSeek').value = t - a; }
   $('auNow').textContent = clock((dragging ? +$('auSeek').value : t - a)); $('auLeft').textContent = '-' + clock((z - t) / (au.playbackRate || 1));
-  const all = total(), left = all - offset(track) - t; $('auTotal').textContent = all ? `${Math.floor((offset(track) + t) / all * 100)}% OF BOOK · ${clock(left / (au.playbackRate || 1))} LEFT` : '';
-  if (sleepAt) $('auSleepLeft').textContent = `SLEEP IN ${Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000))} MIN`;
+  const all = total(), left = all - offset(track) - t; $('auTotal').textContent = all ? `${Math.floor((offset(track) + t) / all * 100)}% of book · ${clock(left / (au.playbackRate || 1))} left` : '';
+  if (sleepAt) $('auSleepLeft').textContent = `Sleep in ${Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000))} min`;
 }
 function cancelSleep() { sleepAt = 0; sleepChapter = -1; $('auSleep').value = '0'; $('auSleepLeft').textContent = ''; }
 au.addEventListener('loadedmetadata', () => {
@@ -185,7 +185,7 @@ au.addEventListener('ended', () => {
   if (track < blobs.length - 1) { const stop = sleepChapter >= 0; setTrack(track + 1, 0, !stop); if (stop) cancelSleep(); }
   else keepPlace();
 });
-au.addEventListener('error', () => { if (now && au.src) $('auChap').textContent = 'THIS FILE CANNOT BE PLAYED'; });
+au.addEventListener('error', () => { if (now && au.src) $('auChap').textContent = 'This file cannot be played'; });
 $('auPlay').onclick = () => (au.paused ? start() : au.pause());
 $('auBack').onclick = () => skip(-15); $('auFwd').onclick = () => skip(15);
 $('auPrev').onclick = () => { const i = chapterAt(); goChapter(here() - now.chapters[i].start > 4 ? i : i - 1); };
@@ -194,7 +194,7 @@ $('auChapList').addEventListener('click', (e) => { const b = e.target.closest('b
 $('auSeek').addEventListener('input', () => { dragging = true; $('auNow').textContent = clock(+$('auSeek').value); });
 $('auSeek').addEventListener('change', () => { const t = now.chapters[chapterAt()].start + +$('auSeek').value; dragging = false; if (seekTo != null) seekTo = t; else au.currentTime = t; paint(); keepPlace(); });
 $('auRate').value = load('set', 'rate', '1'); $('auRate').onchange = () => { save('set', 'rate', $('auRate').value); rate(); paint(); };
-$('auSleep').onchange = () => { const v = $('auSleep').value; cancelSleep(); $('auSleep').value = v; if (v === 'c') { sleepChapter = chapterAt(); $('auSleepLeft').textContent = 'STOPS AT END OF CHAPTER'; } else if (+v) sleepAt = Date.now() + v * 60000; paint(); };
+$('auSleep').onchange = () => { const v = $('auSleep').value; cancelSleep(); $('auSleep').value = v; if (v === 'c') { sleepChapter = chapterAt(); $('auSleepLeft').textContent = 'Stops at end of chapter'; } else if (+v) sleepAt = Date.now() + v * 60000; paint(); };
 addEventListener('pagehide', keepPlace);
 document.addEventListener('visibilitychange', () => { if (document.hidden) keepPlace(); });
 
