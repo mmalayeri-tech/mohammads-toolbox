@@ -18,6 +18,11 @@ html,body{margin:0;background:#000;color:var(--text)}
 html{-webkit-text-size-adjust:100%}
 body{font-family:var(--font);font-size:1.0625rem;line-height:1.35;letter-spacing:.02em;min-height:100vh;
   padding:calc(var(--safe-t) + 8px) 10px calc(92px + var(--safe-b));-webkit-font-smoothing:antialiased}
+/* icons: the drawings carry their own line styles, the outer svg only gives colour and size */
+.sprite{position:absolute}
+#qStatus .ico{margin-right:8px}
+#tasPhrase .ico{margin-left:8px}
+.ico{width:1em;height:1em;stroke:none;fill:currentColor;vertical-align:-.13em}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 b{font-weight:600}
@@ -34,13 +39,12 @@ a{color:var(--blue)}
 .s3{right:27%;width:7%;background:var(--blue)}
 .head-in{position:relative;z-index:2}
 h1{margin:0;line-height:0;text-align:right}
-.logo{width:min(100%,380px);height:auto;fill:var(--tan)}
-.logo .lid{fill:var(--orange)}
+.logo{width:min(100%,380px);height:auto}
 .head-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px}
 .sd{color:var(--lilac);font-size:15px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .sd b{color:var(--tan);font-weight:400}
 .loc{min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--blue);color:#000;font-size:16px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
-.loc svg{flex:0 0 13px;width:13px;height:13px;fill:currentColor}
+.loc svg{flex:0 0 15px;width:15px;height:15px}
 .loc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shell{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);column-gap:var(--gap);margin-top:4px}
 .rail{display:flex;flex-direction:column;gap:4px}
@@ -82,24 +86,24 @@ small{display:block;font-size:.8125rem;line-height:1.35;color:var(--lilac);lette
 .bd{font-size:1.0625rem;color:var(--lilac);letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
 
 /* buttons: feedback starts on touch, not on release */
-.pill-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:var(--c,var(--orange));color:#000;border:0;border-radius:999px;padding:8px 18px;font-size:1.0625rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;text-decoration:none;white-space:nowrap;transition:transform .25s cubic-bezier(.2,.8,.2,1),filter .2s,opacity .2s}
+.pill-btn{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:44px;background:var(--c,var(--orange));color:#000;border:0;border-radius:999px;padding:8px 18px;font-size:1.0625rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;text-decoration:none;white-space:nowrap;transition:transform .25s cubic-bezier(.2,.8,.2,1),filter .2s,opacity .2s}
 .pill-btn:active,.loc:active,.next-mini:active,.bk-add:active{transform:scale(.97);transition-duration:.08s}
 .pill-btn:active{filter:brightness(1.15);transition-duration:.08s}
 .pill-btn.wide{display:flex;justify-content:flex-end;padding:8px 22px;width:100%;min-height:50px;margin-top:12px}
 .panel .pill-btn.wide{margin-top:16px}
 .pill-btn.round{--c:var(--lilac);width:44px;padding:0}
-.pill-btn svg,.next-mini svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pill-btn svg,.next-mini svg{flex:0 0 auto;width:20px;height:20px}
 
 /* time */
 .next-mini{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;align-items:center;gap:0 10px;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .next-mini small{grid-column:1}
 .next-mini b{grid-column:1;font-size:1.5rem;line-height:1.25;color:var(--orange)}
 .next-mini span{grid-column:2;grid-row:1/3;color:var(--tan);font-size:1.1875rem;font-variant-numeric:tabular-nums}
-.next-mini svg{grid-column:3;grid-row:1/3;width:14px;color:var(--dim)}
+.next-mini svg{grid-column:3;grid-row:1/3;width:18px;height:18px;margin:0 -2px;color:var(--dim)}
 .alt-main{display:flex;align-items:baseline;gap:8px}
 .alt-main b{color:var(--peach);font:600 clamp(52px,17vw,72px)/1 var(--font);font-variant-numeric:tabular-nums}
 .alt-main span{font-size:1rem;color:var(--lilac);letter-spacing:.06em;text-transform:uppercase}
-.clocks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.clocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .clock{--c:var(--orange);background:color-mix(in srgb,var(--c) 7%,#060608);border-left:10px solid var(--c);border-radius:16px 0 0 16px;padding:7px 8px 8px}
 .clock:last-child:nth-child(odd){grid-column:span 2}
 .clock:nth-child(8n+2){--c:var(--lilac)} .clock:nth-child(8n+3){--c:var(--blue)} .clock:nth-child(8n+4){--c:var(--peach)}
@@ -131,6 +135,7 @@ small{display:block;font-size:.8125rem;line-height:1.35;color:var(--lilac);lette
 
 /* qibla */
 .qibla-card{text-align:center}
+.panel:has(>.compass){overflow:hidden} /* the turning dial must not widen the page */
 .compass{position:relative;width:min(70vw,280px);aspect-ratio:1;margin:16px auto 18px}
 .dial{position:absolute;inset:0;border-radius:50%;background:#000;box-shadow:inset 0 0 0 3px var(--blue);transition:box-shadow .25s}
 .dial>span{position:absolute;z-index:2;font-size:1.0625rem;font-weight:600;color:var(--lilac)}
@@ -138,12 +143,14 @@ small{display:block;font-size:.8125rem;line-height:1.35;color:var(--lilac);lette
 .dial .s{bottom:24px;left:50%;transform:translateX(-50%)}
 .dial .e{right:26px;top:50%;transform:translateY(-50%)}
 .dial .w{left:26px;top:50%;transform:translateY(-50%)}
-.ticks{position:absolute;inset:7px;border-radius:50%;background:repeating-conic-gradient(from -.5deg,var(--blue) 0 1deg,transparent 1deg 10deg);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 10px),#000 calc(100% - 9px));mask:radial-gradient(closest-side,transparent calc(100% - 10px),#000 calc(100% - 9px))}
+.ticks{position:absolute;inset:0;border-radius:50%;background:url(graphics/prayer/compass.svg) center/100% 100% no-repeat}
 .qline{position:absolute;left:50%;top:50%;width:4px;height:29%;background:linear-gradient(transparent,var(--orange));transform-origin:50% 0;border-radius:4px}
-.kaaba{position:absolute;left:50%;top:50%;font-size:30px;width:40px;height:40px;margin:-20px 0 0 -20px;line-height:40px}
-.needle{position:absolute;left:50%;top:-11px;border-left:9px solid transparent;border-right:9px solid transparent;border-top:15px solid var(--orange);transform:translateX(-50%)}
+.kaaba{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px}
+.kaaba img{display:block;width:100%;height:100%}
+.needle{position:absolute;left:50%;top:-13px;border:0;width:20px;height:20px;color:var(--orange);transform:translateX(-50%)}
+.needle svg{display:block;width:100%;height:100%;stroke:none;fill:currentColor}
 .compass.aligned .dial{box-shadow:inset 0 0 0 4px var(--green)}
-.compass.aligned .needle{border-top-color:var(--green)}
+.compass.aligned .needle{color:var(--green)}
 .qstatus{margin:16px 0 0;font-size:1.1875rem;color:var(--lilac);letter-spacing:.05em;min-height:24px}
 .qibla-card:has(.aligned) .qstatus{color:var(--green)}
 .ntxt{margin:0;font:.9375rem/1.45 var(--sys);letter-spacing:0}
@@ -152,15 +159,17 @@ small{display:block;font-size:.8125rem;line-height:1.35;color:var(--lilac);lette
 .wx-top{display:flex;justify-content:space-between;align-items:center}
 .wx-temp{color:var(--blue);font-size:5rem;font-weight:600;line-height:1.05;letter-spacing:0}
 .wx-temp small{display:inline;font-size:2rem;font-weight:400;color:var(--lilac);vertical-align:1.1em;letter-spacing:0}
-.wx-icon{font-size:56px;line-height:1}
+.wx-icon{font-size:64px;line-height:1}
+.wxi{width:1em;height:1em;vertical-align:-.15em}
 .hours{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;margin-bottom:12px}
 .hours::-webkit-scrollbar{display:none}
 .hour{flex:0 0 60px;text-align:center;background:color-mix(in srgb,var(--peach) 7%,#060608);border-top:8px solid var(--peach);border-radius:14px 14px 0 0;padding:6px 2px 8px;font-size:.9375rem;color:var(--lilac)}
-.hour .i{font-size:24px;margin:4px 0}
+.hour .i{font-size:32px;line-height:1;margin:4px 0}
 .hour b{display:block;font-weight:400;font-size:1.25rem;color:var(--text)}
+.hour .h .wxi,.days .dp .wxi{width:1.15em;height:1.15em;margin-right:2px}
 .hour .h{font-size:.75rem;font-weight:500;color:var(--blue);white-space:nowrap}
 .days .dn{width:56px;font-size:1.1875rem;text-transform:uppercase;color:var(--tan)}
-.days .di{font-size:22px;width:30px;text-align:center}
+.days .di{font-size:32px;line-height:1;width:34px;text-align:center}
 .days .dp{width:62px;font-size:.8125rem;font-weight:600;color:var(--blue);white-space:nowrap}
 .days .dr{flex:1;text-align:right;font-size:1.3125rem;font-variant-numeric:tabular-nums}
 .days .dr span{color:var(--dim);font-weight:400}
@@ -176,9 +185,10 @@ small{display:block;font-size:.8125rem;line-height:1.35;color:var(--lilac);lette
 .tas-btn small{font-size:1.5rem;color:#000}
 .tasbih .row{margin-bottom:0}
 .moon{display:flex;gap:16px;align-items:center}
-.moon-icon{font-size:52px;line-height:1}
+.moon-icon{flex:0 0 52px;height:52px}
 .moon b{font-size:1.5rem;font-weight:400;text-transform:uppercase;color:var(--tan)}
 .moon .bd{font-size:.9375rem;margin-top:0}
+.conv-row .ico{flex:0 0 18px;height:18px}
 .conv-row{display:flex;gap:8px;align-items:center;color:var(--dim)}
 .conv-row input,.conv-row select{min-width:0;height:44px;background:var(--fill);color:var(--text);border:0;border-radius:999px;padding:0 14px;font-size:1.0625rem}
 .conv-row input{flex:1}
@@ -202,12 +212,12 @@ small{display:block;font-size:.8125rem;line-height:1.35;color:var(--lilac);lette
 .tabs button>*{position:relative;z-index:2}
 .tabs button:first-child,.tabs button:nth-child(2){padding-left:12px}
 .tabs button:last-child{padding-right:14px}
-.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.tabs svg{width:23px;height:23px;stroke:none;fill:currentColor;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .tabs button:active svg{transform:scale(.88);transition-duration:.06s}
 .tabs button.active{color:#000}
 .tabs button:focus-visible{outline-offset:-4px;border-radius:12px}
 
-@media(max-width:350px){.tabs button{font-size:11.5px;letter-spacing:0;padding-right:5px}}
+@media(max-width:350px){.clock{padding-inline:6px 4px}.clock .t{font-size:1.5rem}.clock .city{font-size:.75rem;letter-spacing:0}h2{font-size:1.125rem;letter-spacing:.03em}.tabs button{font-size:11.5px;letter-spacing:0;padding-right:5px}}
 
 /* Wien transit */
 .deps{list-style:none;margin:10px 0 0;padding:0}
@@ -236,17 +246,18 @@ small{display:block;font-size:.8125rem;line-height:1.35;color:var(--lilac);lette
 .sug button{display:block;width:calc(100% + 32px);margin:0 -16px;background:none;border:0;text-align:left;padding:10px 16px;font:1rem/1.3 var(--sys);letter-spacing:0}
 .sug small{font-family:var(--font)}
 .sug button:active{background:var(--fill)}
-.way summary{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;gap:2px 10px;align-items:center;cursor:pointer;list-style:none;font-size:1.375rem;color:var(--c)}
+.way summary{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:2px 8px;align-items:center;cursor:pointer;list-style:none;font-size:1.375rem;color:var(--c)}
 .way summary::-webkit-details-marker{display:none}
-.way summary::after{content:"";grid-column:3;grid-row:1;width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
-.way[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.way summary .ico{grid-column:3;grid-row:1;width:16px;height:16px;color:var(--dim);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.way[open] summary .ico{transform:rotate(180deg)}
 .way summary b{font-weight:400;color:var(--orange)}
 .way summary small{grid-column:1/-1;font-weight:400;font-size:.9375rem}
 .steps{list-style:none;margin:12px 0 0;padding:0}
 .steps li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-top:.5px solid var(--line)}
 .steps li:last-child{padding-bottom:0}
 .steps .dl{align-self:start}
-.steps .dl.wk{background:var(--fill);color:var(--text)}
+.steps .dl.wk{display:grid;place-items:center;min-height:28px;background:var(--fill);color:var(--text)}
+.dl.wk .ico{width:19px;height:19px}
 .steps .st{font-family:var(--sys);letter-spacing:0;font-size:1rem;font-weight:500;line-height:1.3}
 .steps small{margin-top:2px}
 .steps em{font-style:normal;color:var(--green)}
@@ -271,6 +282,7 @@ body.reading{overflow:hidden}
 .bk-t b,.bk-t>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bk-t b{font-size:1rem;color:var(--text)}
 .bk-t small{font-family:var(--font);margin-top:3px}
+.bk-del .ico{width:18px;height:18px}
 .bk-del{flex:0 0 44px;height:44px;color:var(--dim)!important}
 .au[hidden]{display:none}
 .au-top{display:flex;gap:14px;align-items:center}
@@ -294,15 +306,6 @@ body.reading{overflow:hidden}
 /* clock with hands */
 .dialbox{display:flex;justify-content:center;padding:16px 12px}
 #dialClock{width:min(100%,264px);height:auto;display:block}
-.dc-rim{fill:#05060a;stroke:var(--blue);stroke-width:3}
-.dc-hr{stroke:var(--orange);stroke-width:2.8}
-.dc-min{stroke:var(--dim);stroke-width:1}
-#dcMarks text{fill:var(--tan);font:600 17px var(--font);text-anchor:middle;dominant-baseline:central}
-.dc-h,.dc-m,.dc-s{stroke-linecap:round}
-.dc-h{stroke:var(--orange);stroke-width:6}
-.dc-m{stroke:var(--tan);stroke-width:4.5}
-.dc-s{stroke:var(--red);stroke-width:2}
-.dc-hub{fill:var(--red)}
 
 /* people who ask their device for less */
 @media(prefers-reduced-motion:reduce){

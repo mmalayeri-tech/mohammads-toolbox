@@ -22,7 +22,7 @@ async function render() {
     return `<div class="panel ${audio ? 'c-lilac' : 'c-blue'} bk"><button type="button" class="bk-open" data-open="${b.id}">` +
       `${b.cover ? `<img src="${b.cover}" alt="">` : `<span class="bk-nocover">${esc(b.ext.toUpperCase())}</span>`}` +
       `<span class="bk-t"><b dir="auto">${esc(b.title)}</b><span dir="auto">${esc(b.author)}</span><small>${audio ? 'Audio · ' + (b.duration ? clock(b.duration) : b.ext.toUpperCase()) : b.ext.toUpperCase()} · ${mb(b.size)}${p.f ? ` · ${Math.round(p.f * 100)}%` : ''}</small></span></button>` +
-      `<button type="button" class="bk-del" data-del="${b.id}" aria-label="Delete ${esc(b.title)}">✕</button></div>`;
+      `<button type="button" class="bk-del" data-del="${b.id}" aria-label="Delete ${esc(b.title)}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button></div>`;
   }).join('') : '<p class="fine">No books yet. Tap Add books and choose files from your iPhone.</p>';
 }
 $('bkList').addEventListener('click', async (e) => {
@@ -160,7 +160,7 @@ function goChapter(i) {
 function paint() {
   if (!now) return;
   const i = chapterAt(), c = now.chapters[i], a = c.start, z = chapterEnd(i), t = here();
-  $('auPlay').textContent = au.paused ? '▶\uFE0E Play' : '❚❚ Pause';
+  $('auPlay').querySelector('use').setAttribute('href', au.paused ? '#i-play' : '#i-pause'); $('auPlay').querySelector('span').textContent = au.paused ? 'Play' : 'Pause';
   $('auChap').textContent = now.chapters.length > 1 ? `${i + 1}/${now.chapters.length} · ${c.title}` : '';
   if (!dragging) { $('auSeek').max = Math.max(1, z - a); $('auSeek').value = t - a; }
   $('auNow').textContent = clock((dragging ? +$('auSeek').value : t - a)); $('auLeft').textContent = '-' + clock((z - t) / (au.playbackRate || 1));

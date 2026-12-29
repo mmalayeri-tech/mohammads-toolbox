@@ -17,19 +17,38 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12l6 6L21 5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 5l14 14M19 5 5 19"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 9l7 7 7-7"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 19 19 5M7 5h12v12"/></symbol>
+  <symbol id="i-forward" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 11v2"/></symbol>
+  <symbol id="i-location" viewBox="0 0 24 24"><path fill="currentColor" d="M2 11 22 2 13 22l-2-9Z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" d="M17 4h3v16h-3ZM4 4l12 8-12 8Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M5 4h5v16H5ZM14 4h5v16h-5Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 3l15 9-15 9Z"/></symbol>
+  <symbol id="i-previous" viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h3v16H4ZM20 4 8 12l12 8Z"/></symbol>
+  <symbol id="i-transfer" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+  <symbol id="i-turn-left" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+  <symbol id="i-turn-right" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></symbol>
+  <symbol id="i-walk" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12l2-4 5-2 3 5 4 1M12 6l-2 8 5 3 1 4M10 14l-2 4-4 3"/><circle cx="13" cy="2.7" r="1.8" fill="currentColor"/></symbol>
+</svg>
 
 <div class="topbar" id="topbar" aria-hidden="true"></div>
 <header class="head">
   <div class="elbow">
     <div class="seg s1"></div><div class="seg s2"></div><div class="seg s3"></div>
     <div class="head-in">
-      <h1><svg class="logo" viewBox="22 18 880 190" role="img" aria-label="Mohammad's Toolbox"><g transform="translate(24 20)"><g><path d="M56 45V28Q56 8 76 8H124Q144 8 144 28V45H126V30Q126 26 122 26H78Q74 26 74 30V45Z"/><path class="lid" d="M0 104V65Q0 42 23 42H177Q200 42 200 65V104H146V72H126L100 99L74 72H54V104Z"/><path d="M0 114H54V158H76V105L100 131L124 105V158H146V114H200V163Q200 186 177 186H23Q0 186 0 163Z"/></g></g><g transform="translate(264 34)"><g transform="translate(0 43) scale(0.0660093 -.06143)"><path transform="translate(-83)" d="M83 0V700H217L515 206H444L737 700H870L872 0H720L719 467H747L513 74H440L201 467H235V0Z"/><path transform="translate(1091)" d="M423 -12Q340 -12 269.5 15.0Q199 42 147.5 91.0Q96 140 67.5 206.0Q39 272 39 350Q39 428 67.5 494.0Q96 560 148.0 609.0Q200 658 270.0 685.0Q340 712 422 712Q505 712 574.5 685.0Q644 658 695.5 609.0Q747 560 776.0 494.5Q805 429 805 350Q805 272 776.0 205.5Q747 139 695.5 90.5Q644 42 574.5 15.0Q505 -12 423 -12ZM422 126Q469 126 508.5 142.0Q548 158 578.0 188.0Q608 218 624.5 259.0Q641 300 641 350Q641 400 624.5 441.0Q608 482 578.5 512.0Q549 542 509.0 558.0Q469 574 422 574Q375 574 335.5 558.0Q296 542 266.0 512.0Q236 482 219.5 441.0Q203 400 203 350Q203 301 219.5 259.5Q236 218 265.5 188.0Q295 158 335.0 142.0Q375 126 422 126Z"/><path transform="translate(2154)" d="M563 0V700H725V0ZM83 0V700H245V0ZM233 287V424H575V287Z"/><path transform="translate(3181)" d="M-9 0 303 700H463L776 0H606L350 618H414L157 0ZM147 150 190 273H550L594 150Z"/><path transform="translate(4166)" d="M83 0V700H217L515 206H444L737 700H870L872 0H720L719 467H747L513 74H440L201 467H235V0Z"/><path transform="translate(5340)" d="M83 0V700H217L515 206H444L737 700H870L872 0H720L719 467H747L513 74H440L201 467H235V0Z"/><path transform="translate(6514)" d="M-9 0 303 700H463L776 0H606L350 618H414L157 0ZM147 150 190 273H550L594 150Z"/><path transform="translate(7499)" d="M83 0V700H401Q515 700 602.0 656.5Q689 613 738.0 535.0Q787 457 787 350Q787 244 738.0 165.5Q689 87 602.0 43.5Q515 0 401 0ZM245 133H393Q463 133 514.5 159.5Q566 186 594.5 235.0Q623 284 623 350Q623 417 594.5 465.5Q566 514 514.5 540.5Q463 567 393 567H245Z"/><path transform="translate(8544)" d="M45 410 111 650 133 559Q90 559 62.5 584.5Q35 610 35 654Q35 697 63.0 723.5Q91 750 132 750Q174 750 201.0 723.5Q228 697 228 654Q228 641 226.5 628.5Q225 616 219.5 599.0Q214 582 202 554L144 410Z"/><path transform="translate(9025)" d="M313 -12Q229 -12 152.0 10.5Q75 33 28 69L83 191Q128 159 189.5 138.5Q251 118 314 118Q362 118 391.5 127.5Q421 137 435.0 154.0Q449 171 449 193Q449 221 427.0 237.5Q405 254 369.0 264.5Q333 275 289.5 284.5Q246 294 202.5 308.0Q159 322 123.0 344.0Q87 366 64.5 402.0Q42 438 42 494Q42 554 74.5 603.5Q107 653 172.5 682.5Q238 712 337 712Q403 712 467.0 696.5Q531 681 580 650L530 527Q481 555 432.0 568.5Q383 582 336 582Q289 582 259.0 571.0Q229 560 216.0 542.5Q203 525 203 502Q203 475 225.0 458.5Q247 442 283.0 432.0Q319 422 362.5 412.0Q406 402 449.5 389.0Q493 376 529.0 354.0Q565 332 587.5 296.0Q610 260 610 205Q610 146 577.0 97.0Q544 48 478.5 18.0Q413 -12 313 -12Z"/></g><g transform="translate(0 64) scale(.9312 1)" fill-rule="evenodd"><path transform="translate(0)" d="M0 0H84V23H55V101H29V23H0Z"/><path transform="translate(90)" d="M45 -1C15 -1 0 14 0 44V57C0 87 15 102 45 102H51C81 102 96 87 96 57V44C96 14 81 -1 51 -1ZM48 22Q69 22 69 44V57Q69 79 48 79Q27 79 27 57V44Q27 22 48 22Z"/><path transform="translate(195)" d="M45 -1C15 -1 0 14 0 44V57C0 87 15 102 45 102H51C81 102 96 87 96 57V44C96 14 81 -1 51 -1ZM48 22Q69 22 69 44V57Q69 79 48 79Q27 79 27 57V44Q27 22 48 22Z"/><path transform="translate(302)" d="M0 0H26V78H72V101H0Z"/><path transform="translate(383)" d="M0 0H50Q86 0 86 27Q86 42 73 48Q90 54 90 72Q90 101 53 101H0ZM26 21V40H48Q60 40 60 30Q60 21 48 21ZM26 60V80H51Q63 80 63 70Q63 60 51 60Z"/><path transform="translate(481)" d="M45 -1C15 -1 0 14 0 44V57C0 87 15 102 45 102H51C81 102 96 87 96 57V44C96 14 81 -1 51 -1ZM48 22Q69 22 69 44V57Q69 79 48 79Q27 79 27 57V44Q27 22 48 22Z"/><path transform="translate(582)" d="M0 0H31L50 30L69 0H99L66 49L101 101H70L50 69L30 101H0L34 50Z"/></g></g></svg></h1>
+      <h1><img class="logo" src="graphics/brand/header.svg" alt="Mohammad’s Toolbox" width="880" height="190"></h1>
       <div class="head-row">
         <span class="sd">Stardate <b id="stardate">–</b></span>
-        <button id="locBtn" class="loc" aria-label="Update my location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5 2.8 10.6c-.9.4-.8 1.7.2 1.9l7.3 1.2 1.2 7.3c.2 1 1.5 1.1 1.9.2z"/></svg><span id="locName">Vienna</span></button>
+        <button id="locBtn" class="loc" aria-label="Update my location"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-location"/></svg><span id="locName">Vienna</span></button>
       </div>
     </div>
   </div>
@@ -58,19 +77,12 @@
       </div>
 
       <button class="panel c-red next-mini" id="nextMini">
-        <small>Next prayer</small><b id="nextMiniName">–</b><span id="nextMiniIn">–</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        <small>Next prayer</small><b id="nextMiniName">–</b><span id="nextMiniIn">–</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-forward"/></svg>
       </button>
 
       <h2>Clock</h2>
       <div class="panel c-blue dialbox">
-        <svg id="dialClock" viewBox="-100 -100 200 200" role="img" aria-label="Clock with hands">
-          <circle class="dc-rim" r="96"/>
-          <g id="dcMarks"></g>
-          <line class="dc-h" id="dcH" y1="10" y2="-48"/>
-          <line class="dc-m" id="dcM" y1="12" y2="-72"/>
-          <line class="dc-s" id="dcS" y1="20" y2="-82"/>
-          <circle class="dc-hub" r="5"/>
-        </svg>
+        <svg id="dialClock" viewBox="-100 -100 200 200" role="img" aria-label="Clock with hands"><circle cx="0" cy="0" r="99" fill="#090b16"/><g transform="rotate(0)"><path d="M0-96A96 96 0 0 1 45.07-84.76" fill="none" stroke="#ffae19" stroke-width="4"/></g><g transform="rotate(30)"><path d="M0-96A96 96 0 0 1 45.07-84.76" fill="none" stroke="#99ccff" stroke-width="4"/></g><g transform="rotate(60)"><path d="M0-96A96 96 0 0 1 45.07-84.76" fill="none" stroke="#99ccff" stroke-width="4"/></g><g transform="rotate(90)"><path d="M0-96A96 96 0 0 1 45.07-84.76" fill="none" stroke="#ffae19" stroke-width="4"/></g><g transform="rotate(120)"><path d="M0-96A96 96 0 0 1 45.07-84.76" fill="none" stroke="#99ccff" stroke-width="4"/></g><g transform="rotate(150)"><path d="M0-96A96 96 0 0 1 45.07-84.76" fill="none" stroke="#99ccff" stroke-width="4"/></g><g transform="rotate(180)"><path d="M0-96A96 96 0 0 1 45.07-84.76" fill="none" stroke="#ffae19" stroke-width="4"/></g><g transform="rotate(210)"><path d="M0-96A96 96 0 0 1 45.07-84.76" fill="none" stroke="#99ccff" stroke-width="4"/></g><g transform="rotate(240)"><path d="M0-96A96 96 0 0 1 45.07-84.76" fill="none" stroke="#99ccff" stroke-width="4"/></g><g transform="rotate(270)"><path d="M0-96A96 96 0 0 1 45.07-84.76" fill="none" stroke="#ffae19" stroke-width="4"/></g><g transform="rotate(300)"><path d="M0-96A96 96 0 0 1 45.07-84.76" fill="none" stroke="#99ccff" stroke-width="4"/></g><g transform="rotate(330)"><path d="M0-96A96 96 0 0 1 45.07-84.76" fill="none" stroke="#99ccff" stroke-width="4"/></g><g transform="rotate(0)"><path fill="none" stroke="#ffae19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-80"/></g><g transform="rotate(6)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(12)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(18)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(24)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(30)"><path fill="none" stroke="#ffae19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-80"/></g><g transform="rotate(36)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(42)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(48)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(54)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(60)"><path fill="none" stroke="#ffae19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-80"/></g><g transform="rotate(66)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(72)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(78)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(84)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(90)"><path fill="none" stroke="#ffae19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-80"/></g><g transform="rotate(96)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(102)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(108)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(114)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(120)"><path fill="none" stroke="#ffae19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-80"/></g><g transform="rotate(126)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(132)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(138)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(144)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(150)"><path fill="none" stroke="#ffae19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-80"/></g><g transform="rotate(156)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(162)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(168)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(174)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(180)"><path fill="none" stroke="#ffae19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-80"/></g><g transform="rotate(186)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(192)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(198)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(204)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(210)"><path fill="none" stroke="#ffae19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-80"/></g><g transform="rotate(216)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(222)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(228)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(234)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(240)"><path fill="none" stroke="#ffae19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-80"/></g><g transform="rotate(246)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(252)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(258)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(264)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(270)"><path fill="none" stroke="#ffae19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-80"/></g><g transform="rotate(276)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(282)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(288)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(294)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(300)"><path fill="none" stroke="#ffae19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-80"/></g><g transform="rotate(306)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(312)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(318)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(324)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(330)"><path fill="none" stroke="#ffae19" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-80"/></g><g transform="rotate(336)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(342)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(348)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g transform="rotate(354)"><path fill="none" stroke="#aaa8bb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" d="M0-89V-86"/></g><g id="dcMarks" fill="#ffcc99" font-family="Helvetica, sans-serif" font-size="15" text-anchor="middle"><text x="0.00" y="-61.00">12</text><text x="33.00" y="-52.16">1</text><text x="57.16" y="-28.00">2</text><text x="66.00" y="5.00">3</text><text x="57.16" y="38.00">4</text><text x="33.00" y="62.16">5</text><text x="0.00" y="71.00">6</text><text x="-33.00" y="62.16">7</text><text x="-57.16" y="38.00">8</text><text x="-66.00" y="5.00">9</text><text x="-57.16" y="-28.00">10</text><text x="-33.00" y="-52.16">11</text></g><line id="dcH" class="dc-h" y1="9" y2="-45" stroke="#ffae19" stroke-linecap="round" stroke-width="6" transform="rotate(305)"/><line id="dcM" class="dc-m" y1="11" y2="-70" stroke="#ffcc99" stroke-linecap="round" stroke-width="4" transform="rotate(60)"/><line id="dcS" class="dc-s" y1="17" y2="-83" stroke="#ff8866" stroke-linecap="round" stroke-width="2" transform="rotate(205)"/><circle cx="0" cy="0" r="5" fill="#ff8866"/><circle cx="0" cy="0" r="2" fill="#090b16"/></svg>
       </div>
 
       <h2>Altitude</h2>
@@ -100,9 +112,9 @@
       </div>
       <ul class="panel c-lilac list prayers" id="prayers"></ul>
       <div class="row">
-        <button class="pill-btn round" id="prevDay" aria-label="Previous day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="pill-btn round" id="prevDay" aria-label="Previous day"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
         <span id="prayerDate" class="lbl">Today</span>
-        <button class="pill-btn round" id="nextDay" aria-label="Next day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="pill-btn round" id="nextDay" aria-label="Next day"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-forward"/></svg></button>
       </div>
       <h2>Qibla bearing</h2>
       <div class="panel c-blue qibla-card">
@@ -111,9 +123,9 @@
             <span class="n">N</span><span class="e">E</span><span class="s">S</span><span class="w">W</span>
             <div class="ticks"></div>
             <div class="qline" id="qline"></div>
-            <div class="kaaba" id="kaaba">🕋</div>
+            <div class="kaaba" id="kaaba"><img src="graphics/prayer/kaaba.svg" alt=""></div>
           </div>
-          <div class="needle"></div>
+          <div class="needle"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M1 2H23L12 21Z"/></svg></div>
         </div>
         <div class="kv kv3">
           <div><small>Qibla</small><b id="qBearing">–°</b></div>
@@ -142,7 +154,7 @@
       <div class="panel c-blue wx-now">
         <div class="wx-top">
           <div class="wx-temp"><span id="wxTemp">–</span><small>°C</small></div>
-          <div class="wx-icon" id="wxIcon">⛅</div>
+          <div class="wx-icon" id="wxIcon"></div>
         </div>
         <div class="bd"><span id="wxDesc">Loading…</span> · <span id="wxFeels">–</span></div>
         <div class="kv">
@@ -169,7 +181,7 @@
       <div class="hours" id="wxHours"></div>
       <h2>7 days</h2>
       <ul class="panel c-lilac list days" id="wxDays"></ul>
-      <a class="pill-btn c-orange wide" id="wetterLink" href="https://www.wetter.at/wetter/oesterreich/wien/wien" target="_blank" rel="noopener">Open wetter.at ↗</a>
+      <a class="pill-btn c-orange wide" id="wetterLink" href="https://www.wetter.at/wetter/oesterreich/wien/wien" target="_blank" rel="noopener">Open wetter.at<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-external"/></svg></a>
       <p class="fine" id="wxUpdated">Live data: Open-Meteo (ECMWF / DWD ICON models).</p>
     </section>
 
@@ -186,9 +198,9 @@
       <h2>Near you</h2>
       <div class="lbl" id="nearStatus">Finding your location…</div>
       <div id="nearList"></div>
-      <button class="pill-btn c-blue wide" id="nearBtn" type="button">Find again ⌖</button>
-      <a class="pill-btn c-purple wide" id="nenajBtn" href="https://maps.nenaj.at/wien#map=15.29/48.288461/16.414083/-22/56&amp;show=ubahn,fernbahnhof" target="_blank" rel="noopener">Live map · nenaj.at ↗</a>
-      <a class="pill-btn c-orange wide" href="https://www.wienerlinien.at/wienmobil" target="_blank" rel="noopener">Open WienMobil ↗</a>
+      <button class="pill-btn c-blue wide" id="nearBtn" type="button">Find again<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-locate"/></svg></button>
+      <a class="pill-btn c-purple wide" id="nenajBtn" href="https://maps.nenaj.at/wien#map=15.29/48.288461/16.414083/-22/56&amp;show=ubahn,fernbahnhof" target="_blank" rel="noopener">Live map · nenaj.at<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-external"/></svg></a>
+      <a class="pill-btn c-orange wide" href="https://www.wienerlinien.at/wienmobil" target="_blank" rel="noopener">Open WienMobil<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-external"/></svg></a>
       <p class="fine">Times are from the timetable unless a row says Live, so check WienMobil for delays. Exits come from the walking path and the station entrances on OpenStreetMap; “likely” means the path passes close to that exit. To find routes, your location is sent to Transitous, and the stations' positions to OpenStreetMap. Data: <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
     </section>
 
@@ -200,11 +212,11 @@
         <input type="range" id="auSeek" min="0" max="1" step="any" value="0" aria-label="Position">
         <div class="au-times"><span id="auNow">0:00</span><span id="auLeft">0:00</span></div>
         <div class="au-keys">
-          <button class="pill-btn c-blue" id="auPrev" type="button" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12l-9-6zM6 6v12" fill="currentColor"/></svg></button>
+          <button class="pill-btn c-blue" id="auPrev" type="button" aria-label="Previous chapter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-previous"/></svg></button>
           <button class="pill-btn c-lilac" id="auBack" type="button" aria-label="Back 15 seconds">−15</button>
-          <button class="pill-btn main" id="auPlay" type="button">▶&#xFE0E; Play</button>
+          <button class="pill-btn main" id="auPlay" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-play"/></svg><span>Play</span></button>
           <button class="pill-btn c-lilac" id="auFwd" type="button" aria-label="Forward 15 seconds">+15</button>
-          <button class="pill-btn c-blue" id="auNext" type="button" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12l9-6zM18 6v12" fill="currentColor"/></svg></button>
+          <button class="pill-btn c-blue" id="auNext" type="button" aria-label="Next chapter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-next"/></svg></button>
         </div>
         <div class="au-opts">
           <label>Speed <select id="auRate"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
@@ -228,7 +240,7 @@
         <button class="c-red" aria-pressed="false" data-card="card/vsn/">Vulkan Spirit News</button>
       </div>
       <div class="cardwrap"><iframe id="cardFrame" data-src="card/" title="Digital visiting card" allow="web-share; clipboard-write"></iframe></div>
-      <a class="pill-btn c-gold wide" id="cardOpen" href="card/" target="_blank" rel="noopener">Open card full screen ↗</a>
+      <a class="pill-btn c-gold wide" id="cardOpen" href="card/" target="_blank" rel="noopener">Open card full screen<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-external"/></svg></a>
       <h2>Tasbih of Lady Fatima (s.a.)</h2>
       <div class="panel c-lilac tasbih">
         <div class="tas-phrase" id="tasPhrase">Allāhu Akbar</div>
@@ -238,7 +250,7 @@
       </div>
       <h2>Lunar phase</h2>
       <div class="panel c-blue moon">
-        <div class="moon-icon" id="moonIcon">🌕</div>
+        <div class="moon-icon" id="moonIcon"></div>
         <div><b id="moonName">–</b><div class="bd" id="moonIllum">–</div></div>
       </div>
       <h2>Currency</h2>
@@ -246,7 +258,7 @@
         <div class="conv-row">
           <input id="curAmt" type="number" inputmode="decimal" value="1" aria-label="Amount">
           <select id="curFrom" aria-label="From"></select>
-          <span>→</span>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg>
           <select id="curTo" aria-label="To"></select>
         </div>
         <div class="conv-out" id="curOut">–</div>
@@ -260,12 +272,12 @@
 <div class="scrim" aria-hidden="true"></div>
 <nav class="tabs" id="tabs" aria-label="Sections">
   <span class="tab-pill" id="tabPill" aria-hidden="true"></span>
-  <button data-view="time" class="c-orange active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg><span>Time</span></button>
-  <button data-view="prayer" class="c-lilac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z"/><path d="m16.8 3.6.8 1.9 2 .2-1.5 1.3.5 2-1.8-1.1L15 9l.5-2L14 5.700l2-.2z"/></svg><span>Prayer</span></button>
-  <button data-view="weather" class="c-peach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19.500a4 4 0 0 1-.4-8 5.500 5.500 0 0 1 10.500 1.400A3.300 3.300 0 0 1 17 19.500z"/><path d="M14.500 5.700a3.800 3.800 0 0 1 5.300 4.900M15.800 2.200v.9M21.500 4.300l-.7.7"/></svg><span>Weather</span></button>
-  <button data-view="wien" class="c-red"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="13" rx="3.500"/><path d="M5 12h14M9 2.500h6M12 2.500V5M8 21.500l1.500-3M16 21.500l-1.500-3M8.500 15.200h.01M15.500 15.200h.01"/></svg><span>Wien</span></button>
-  <button data-view="books" class="c-gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 4.800 7 4.300 3 4.500v14c4-.2 7 .3 9 2 2-1.700 5-2.200 9-2v-14c-4-.2-7 .3-9 2zM12 6.500v14"/></svg><span>Books</span></button>
-  <button data-view="more" class="c-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.600"/></svg><span>More</span></button>
+  <button data-view="time" class="c-orange active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20.7 9A9 9 0 1 1 15 3.5M12 7v5l4 2.5"/><circle cx="18.6" cy="5.4" r="1.5" fill="currentColor"/></svg><span>Time</span></button>
+  <button data-view="prayer" class="c-lilac"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 3A9 9 0 1 0 21 14 8.5 8.5 0 0 1 10 3Z"/><path fill="currentColor" d="M17 2l1.2 3.6L22 7l-3.8 1.4L17 12l-1.3-3.6L12 7l3.7-1.4Z"/></svg><span>Prayer</span></button>
+  <button data-view="weather" class="c-peach"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 11a5 5 0 1 1 9-2M6 4 5 3M13 2v1M20 5l1-1M6 21a4 4 0 0 1 0-8 6 6 0 0 1 11.6 0A4 4 0 1 1 18 21Z"/></svg><span>Weather</span></button>
+  <button data-view="wien" class="c-red"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 14V7Q5 3 12 3T19 7v7q0 3-3 3H8q-3 0-3-3ZM5 11h14M8 17l-3 4m11-4 3 4M9 20h6M10 6h4"/><circle cx="8.5" cy="14" r="1" fill="currentColor"/><circle cx="15.5" cy="14" r="1" fill="currentColor"/></svg><span>Wien</span></button>
+  <button data-view="books" class="c-gold"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 7Q8 4 2.5 5v14q5-1 9.5 2 4.5-3 9.5-2V5Q16 4 12 7v14M6 9l2.5.6M6 13l2.5.6M17 5v6"/></svg><span>Books</span></button>
+  <button data-view="more" class="c-blue"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="4" fill="currentColor"/></svg><span>More</span></button>
 </nav>
 
 <script>
@@ -280,7 +292,7 @@ window.addEventListener('error', function () {
   } catch (e) {}
 });
 </script>
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 <script type="module" src="books/library.js"></script>
 </body>
 </html>

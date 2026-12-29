@@ -9,10 +9,18 @@
 <link rel="stylesheet" href="reader.css">
 </head>
 <body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 2l3 6.4 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3L7 14.4l-5-5 7-1Z"/></symbol>
+  <symbol id="i-bookmarked" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l3 6.4 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3L7 14.4l-5-5 7-1Z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 5l14 14M19 5 5 19"/></symbol>
+  <symbol id="i-forward" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M3 12h12M3 19h18"/></symbol>
+</svg>
 <div id="stage"></div>
 <p id="msg" role="status">Opening…</p>
-<header id="top"><button id="back" type="button">‹ Library</button><span id="title" dir="auto"></span><button id="mark" type="button" aria-label="Bookmark this page">☆</button><button id="menu" type="button" aria-label="Contents and settings">☰</button></header>
-<footer id="bottom"><button id="left" type="button" aria-label="Page left">◀&#xFE0E;</button><input id="seek" type="range" min="0" max="1" step="any" value="0" aria-label="Position in book"><span id="pct">0%</span><button id="right" type="button" aria-label="Page right">▶&#xFE0E;</button></footer>
+<header id="top"><button id="back" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-back"/></svg><span>Library</span></button><span id="title" dir="auto"></span><button id="mark" type="button" aria-label="Bookmark this page" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-bookmark"/></svg></button><button id="menu" type="button" aria-label="Contents and settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button></header>
+<footer id="bottom"><button id="left" type="button" aria-label="Page left"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><input id="seek" type="range" min="0" max="1" step="any" value="0" aria-label="Position in book"><span id="pct">0%</span><button id="right" type="button" aria-label="Page right"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-forward"/></svg></button></footer>
 <aside id="panel" hidden>
   <div class="row"><button id="smaller" type="button" aria-label="Smaller">A−</button><span id="size">100%</span><button id="bigger" type="button" aria-label="Bigger">A+</button></div>
   <div class="row" id="themes"><button type="button" data-t="dark">Dark</button><button type="button" data-t="sepia">Sepia</button><button type="button" data-t="light">Light</button></div>

@@ -63,13 +63,14 @@ $('seek').oninput = () => { $('pct').textContent = Math.round($('seek').value * 
 /* bookmarks */
 const marked = () => marks.findIndex((m) => m.cfi === pos.cfi);
 function drawMarks() {
-  $('mark').textContent = marked() >= 0 ? '★' : '☆';
+  const on = marked() >= 0;
+  $('mark').querySelector('use').setAttribute('href', on ? '#i-bookmarked' : '#i-bookmark'); $('mark').setAttribute('aria-pressed', on);
   $('marks').replaceChildren(...(marks.length ? marks.map((m, i) => {
     const li = document.createElement('li'), go = document.createElement('button'), x = document.createElement('button');
     go.textContent = m.label; go.dir = 'auto'; go.onclick = () => { $('panel').hidden = true; view.goTo(m.cfi); };
-    x.textContent = '✕'; x.setAttribute('aria-label', 'Delete bookmark'); x.onclick = () => { marks.splice(i, 1); save('marks', id, marks); drawMarks(); };
+    x.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-close"/></svg>'; x.setAttribute('aria-label', 'Delete bookmark'); x.onclick = () => { marks.splice(i, 1); save('marks', id, marks); drawMarks(); };
     li.append(go, x); return li;
-  }) : [none('Tap ☆ to save a page.')]));
+  }) : [none('Tap the star to save a page.')]));
 }
 const none = (t) => { const li = document.createElement('li'); li.className = 'none'; li.textContent = t; return li; };
 $('mark').onclick = () => {

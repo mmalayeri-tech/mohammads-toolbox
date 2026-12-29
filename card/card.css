@@ -52,3 +52,6 @@ a,button{font:inherit;cursor:pointer;text-decoration:none}
 .vbtn:active{transform:scale(.985)}
 .vs .qr{background:transparent}
 .vs .qr img{border-radius:14px;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+
+/* very narrow screens: the whole name and handles stay visible */
+@media(max-width:300px){.me h1{font-size:40px;letter-spacing:.5px}.pill{padding-inline:14px;font-size:15px;letter-spacing:.6px}.pill small{font-size:11px;letter-spacing:.3px}.vbtn{gap:10px;text-align:left}.vbtn span{font-size:12px;text-align:right;min-width:0;overflow-wrap:anywhere}}

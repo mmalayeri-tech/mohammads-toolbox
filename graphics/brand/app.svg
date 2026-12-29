@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 320 320"><rect width="320" height="320" fill="#080912"/><g transform="translate(60 63)"><g id="toolbox" fill="#ffcc99">
+<path d="M56 45V28Q56 8 76 8H124Q144 8 144 28V45H126V30Q126 26 122 26H78Q74 26 74 30V45Z"/>
+<path fill="#ff9900" d="M0 104V65Q0 42 23 42H177Q200 42 200 65V104H146V72H126L100 99L74 72H54V104Z"/>
+<path d="M0 114H54V158H76V105L100 131L124 105V158H146V114H200V163Q200 186 177 186H23Q0 186 0 163Z"/>
+</g></g></svg>

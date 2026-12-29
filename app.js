@@ -13,6 +13,14 @@ let place = store.get('place', VIENNA);
 const pad = (n) => String(n).padStart(2, '0');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* ---------------- icons: drawings live once in index.html as #i-name ---------------- */
+const ico = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`; // fixed names only
+function label(el, text, icon, first) { // text goes in as plain text, never as markup
+  const key = text + '|' + (icon || ''); if (el._label === key) return; el._label = key;
+  el.textContent = text;
+  if (icon) el.insertAdjacentHTML(first ? 'afterbegin' : 'beforeend', ico(icon));
+}
+
 /* ---------------- motion ----------------
    A spring starts from where the thing is on screen and keeps its speed when the target changes,
    so every movement can be interrupted. damping 1 = no bounce; response = how quick, in seconds. */
@@ -296,7 +304,8 @@ function onHeading(h) {
   const diff = ((qibla - heading + 540) % 360) - 180;
   const aligned = Math.abs(diff) < 4;
   $('compass').classList.toggle('aligned', aligned);
-  $('qStatus').textContent = aligned ? '✓ You are facing the Qibla' : `Turn ${diff > 0 ? 'right ↻' : 'left ↺'} ${Math.round(Math.abs(diff))}°`;
+  if (aligned) label($('qStatus'), 'You are facing the Qibla', 'check', true);
+  else label($('qStatus'), `Turn ${diff > 0 ? 'right' : 'left'} ${Math.round(Math.abs(diff))}°`, diff > 0 ? 'turn-right' : 'turn-left', true);
   if (aligned && !wasAligned && navigator.vibrate) navigator.vibrate(60);
   wasAligned = aligned;
 }
@@ -309,26 +318,49 @@ function startCompass() {
     if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', handler);
     else window.addEventListener('deviceorientation', handler);
     $('compassBtn').style.display = 'none';
-    $('qStatus').textContent = 'Hold your phone flat…';
-    setTimeout(() => { if (heading == null) $('qStatus').textContent = 'No compass found on this device. Use the bearing: ' + Math.round(qibla) + '° from North.'; }, 3000);
+    label($('qStatus'), 'Hold your phone flat…');
+    setTimeout(() => { if (heading == null) label($('qStatus'), 'No compass found on this device. Use the bearing: ' + Math.round(qibla) + '° from North.'); }, 3000);
   };
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    DeviceOrientationEvent.requestPermission().then((s) => s === 'granted' ? go() : ($('qStatus').textContent = 'Motion access was denied. Allow it in Settings → Safari → Motion & Orientation.'))
-      .catch(() => ($('qStatus').textContent = 'Could not start the compass.'));
+    DeviceOrientationEvent.requestPermission().then((s) => s === 'granted' ? go() : label($('qStatus'), 'Motion access was denied. Allow it in Settings → Safari → Motion & Orientation.'))
+      .catch(() => label($('qStatus'), 'Could not start the compass.'));
   } else go();
 }
 $('compassBtn').onclick = startCompass;
 
 /* ---------------- weather ---------------- */
-const WMO = {
-  0: ['Clear sky', '☀️', '🌙'], 1: ['Mainly clear', '🌤', '🌙'], 2: ['Partly cloudy', '⛅', '☁️'], 3: ['Overcast', '☁️', '☁️'],
-  45: ['Fog', '🌫', '🌫'], 48: ['Freezing fog', '🌫', '🌫'], 51: ['Light drizzle', '🌦', '🌧'], 53: ['Drizzle', '🌦', '🌧'], 55: ['Heavy drizzle', '🌧', '🌧'],
-  56: ['Freezing drizzle', '🌧', '🌧'], 57: ['Freezing drizzle', '🌧', '🌧'], 61: ['Light rain', '🌦', '🌧'], 63: ['Rain', '🌧', '🌧'], 65: ['Heavy rain', '🌧', '🌧'],
-  66: ['Freezing rain', '🌧', '🌧'], 67: ['Freezing rain', '🌧', '🌧'], 71: ['Light snow', '🌨', '🌨'], 73: ['Snow', '🌨', '🌨'], 75: ['Heavy snow', '❄️', '❄️'],
-  77: ['Snow grains', '🌨', '🌨'], 80: ['Rain showers', '🌦', '🌧'], 81: ['Rain showers', '🌧', '🌧'], 82: ['Violent showers', '⛈', '⛈'],
-  85: ['Snow showers', '🌨', '🌨'], 86: ['Snow showers', '❄️', '❄️'], 95: ['Thunderstorm', '⛈', '⛈'], 96: ['Thunderstorm, hail', '⛈', '⛈'], 99: ['Thunderstorm, hail', '⛈', '⛈'],
+const WMO = { // code: description, day picture, night picture (graphics/weather)
+  0: ['Clear sky', 'sun', 'clear-night'],
+  1: ['Mainly clear', 'mainly-clear', 'clear-night'],
+  2: ['Partly cloudy', 'partly-cloudy', 'cloudy-night'],
+  3: ['Overcast', 'overcast', 'overcast'],
+  45: ['Fog', 'fog', 'fog'],
+  48: ['Freezing fog', 'fog', 'fog'],
+  51: ['Light drizzle', 'showers', 'night-showers'],
+  53: ['Drizzle', 'showers', 'night-showers'],
+  55: ['Heavy drizzle', 'rain', 'rain'],
+  56: ['Freezing drizzle', 'rain', 'rain'],
+  57: ['Freezing drizzle', 'rain', 'rain'],
+  61: ['Light rain', 'showers', 'night-showers'],
+  63: ['Rain', 'rain', 'rain'],
+  65: ['Heavy rain', 'rain', 'rain'],
+  66: ['Freezing rain', 'rain', 'rain'],
+  67: ['Freezing rain', 'rain', 'rain'],
+  71: ['Light snow', 'snow', 'snow'],
+  73: ['Snow', 'snow', 'snow'],
+  75: ['Heavy snow', 'snowflake', 'snowflake'],
+  77: ['Snow grains', 'snow', 'snow'],
+  80: ['Rain showers', 'showers', 'night-showers'],
+  81: ['Rain showers', 'rain', 'rain'],
+  82: ['Violent showers', 'storm', 'storm'],
+  85: ['Snow showers', 'snow', 'snow'],
+  86: ['Snow showers', 'snowflake', 'snowflake'],
+  95: ['Thunderstorm', 'storm', 'storm'],
+  96: ['Thunderstorm, hail', 'storm', 'storm'],
+  99: ['Thunderstorm, hail', 'storm', 'storm'],
 };
-const wmo = (c, day = 1) => { const w = WMO[c] || ['–', '🌡', '🌡']; return { text: w[0], icon: day ? w[1] : w[2] }; };
+const wmo = (c, day = 1) => ({ text: WMO[c]?.[0] ?? '–', icon: WMO[c]?.[day ? 1 : 2] ?? 'temperature' });
+const wxImg = (icon, alt = '') => `<img class="wxi" src="graphics/weather/${icon}.svg" alt="${esc(alt)}">`;
 const compassDir = (deg) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(deg / 45) % 8];
 const timeOf = (iso) => iso.slice(11, 16);
 
@@ -351,7 +383,7 @@ function renderWeather(w, stale) {
   const now = wmo(c.weather_code, c.is_day);
   $('wxPlace').textContent = place.name;
   $('wxDesc').textContent = now.text;
-  $('wxIcon').textContent = now.icon;
+  $('wxIcon').innerHTML = wxImg(now.icon); // described by the text next to it
   $('wxTemp').textContent = Math.round(c.temperature_2m);
   $('wxFeels').textContent = `Feels like ${Math.round(c.apparent_temperature)}° · H ${Math.round(d.temperature_2m_max[0])}° L ${Math.round(d.temperature_2m_min[0])}°`;
   $('wxHum').textContent = Math.round(c.relative_humidity_2m) + '%';
@@ -366,18 +398,19 @@ function renderWeather(w, stale) {
   let html = '';
   for (let i = start; i < start + 24 && i < h.time.length; i++) {
     const x = wmo(h.weather_code[i], h.is_day[i]);
-    html += `<div class="hour"><div>${i === start ? 'Now' : h.time[i].slice(11, 13)}</div><div class="i">${x.icon}</div><b>${Math.round(h.temperature_2m[i])}°</b>` +
-      `<div class="h">💧${Math.round(h.relative_humidity_2m[i])}%</div>${h.precipitation_probability[i] > 10 ? `<div class="h">☔${h.precipitation_probability[i]}%</div>` : ''}</div>`;
+    html += `<div class="hour"><div>${i === start ? 'Now' : h.time[i].slice(11, 13)}</div><div class="i">${wxImg(x.icon, x.text === '–' ? 'Unknown weather' : x.text)}</div><b>${Math.round(h.temperature_2m[i])}°</b>` +
+      `<div class="h">${wxImg('humidity', 'Humidity')}${Math.round(h.relative_humidity_2m[i])}%</div>${h.precipitation_probability[i] > 10 ? `<div class="h">${wxImg('precipitation', 'Chance of rain')}${h.precipitation_probability[i]}%</div>` : ''}</div>`;
   }
   $('wxHours').innerHTML = html;
   $('wxDays').innerHTML = d.time.map((t, i) => {
+    const x = wmo(d.weather_code[i]);
     const name = i === 0 ? 'Today' : new Date(t + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short' });
-    return `<li><span class="dn">${name}</span><span class="di">${wmo(d.weather_code[i]).icon}</span><span class="dp">${d.precipitation_probability_max[i] > 10 ? '☔' + d.precipitation_probability_max[i] + '%' : ''}</span>` +
+    return `<li><span class="dn">${name}</span><span class="di">${wxImg(x.icon, x.text === '–' ? 'Unknown weather' : x.text)}</span><span class="dp">${d.precipitation_probability_max[i] > 10 ? wxImg('precipitation', 'Chance of rain') + d.precipitation_probability_max[i] + '%' : ''}</span>` +
       `<span class="dr"><span>${Math.round(d.temperature_2m_min[i])}°</span> / ${Math.round(d.temperature_2m_max[i])}°</span></li>`;
   }).join('');
   const isVienna = distanceKm(place, VIENNA) < 25;
   $('wetterLink').href = isVienna ? 'https://www.wetter.at/wetter/oesterreich/wien/wien' : 'https://www.wetter.at/';
-  $('wetterLink').textContent = isVienna ? 'Open wetter.at for Vienna ↗' : 'Open wetter.at ↗';
+  label($('wetterLink'), isVienna ? 'Open wetter.at for Vienna' : 'Open wetter.at', 'external');
   renderAlt(); renderLight();
   $('wxUpdated').textContent = (stale ? 'Offline — showing saved data. ' : '') + 'Updated ' + timeOf(c.time) + ' local · Open-Meteo (ECMWF / DWD ICON models).';
 }
@@ -419,7 +452,7 @@ function renderTas() {
   let left = tas, step = 0;
   while (step < 2 && left >= TAS[step].n) { left -= TAS[step].n; step++; }
   const s = TAS[step];
-  $('tasPhrase').textContent = tas >= 100 ? 'Completed ✓' : s.en;
+  if (tas >= 100) label($('tasPhrase'), 'Completed', 'check'); else label($('tasPhrase'), s.en);
   $('tasAr').textContent = tas >= 100 ? 'تقبّل الله' : s.ar;
   $('tasCount').textContent = Math.min(left, s.n);
   $('tasOf').textContent = 'of ' + s.n;
@@ -440,9 +473,9 @@ renderTas();
   const age = fix((Date.now() - ref) / 86400000, syn);
   const frac = age / syn;
   const illum = Math.round((1 - Math.cos(2 * Math.PI * frac)) / 2 * 100);
-  const names = [['New moon', '🌑'], ['Waxing crescent', '🌒'], ['First quarter', '🌓'], ['Waxing gibbous', '🌔'], ['Full moon', '🌕'], ['Waning gibbous', '🌖'], ['Last quarter', '🌗'], ['Waning crescent', '🌘']];
+  const names = [['New moon', 'new'], ['Waxing crescent', 'waxing-crescent'], ['First quarter', 'first-quarter'], ['Waxing gibbous', 'waxing-gibbous'], ['Full moon', 'full'], ['Waning gibbous', 'waning-gibbous'], ['Last quarter', 'last-quarter'], ['Waning crescent', 'waning-crescent']];
   const [n, i] = names[Math.round(frac * 8) % 8];
-  $('moonIcon').textContent = i; $('moonName').textContent = n;
+  $('moonIcon').innerHTML = `<img src="graphics/moon/${i}.svg" alt="" width="52" height="52">`; $('moonName').textContent = n;
   $('moonIllum').textContent = `${illum}% lit · ${age.toFixed(1)} days into the lunar month`;
 })();
 
@@ -578,8 +611,6 @@ function paintClock(el, ms) {
   el._ms.textContent = '.' + String(d.getUTCMilliseconds()).padStart(3, '0');
 }
 /* clock with hands: marks are drawn once, the hands follow the same time as the big digits */
-$('dcMarks').innerHTML = Array.from({ length: 60 }, (_, i) => `<line class="${i % 5 ? 'dc-min' : 'dc-hr'}" y1="-91" y2="${i % 5 ? -87 : -82}" transform="rotate(${i * 6})"/>`).join('') +
-  Array.from({ length: 12 }, (_, i) => { const a = (i + 1) * Math.PI / 6; return `<text x="${(Math.sin(a) * 69).toFixed(1)}" y="${(-Math.cos(a) * 69).toFixed(1)}">${i + 1}</text>`; }).join('');
 function paintDial(ms) {
   const s = (ms % 43200000) / 1000; // seconds into the 12-hour round
   $('dcH').setAttribute('transform', `rotate(${(s / 120).toFixed(3)})`);
@@ -745,7 +776,7 @@ async function planRoute() {
 }
 function doorLine(kind, leg, station, ready) {
   const d = doorOnPath(leg, station), known = doorCache.get(doorKey(station));
-  if (d) return `<div class="door"><b>${kind}</b> ${esc(d.name)}${d.sure ? '' : ' <small>(likely)</small>'}${d.step ? ' <small>step-free</small>' : ''} <a href="${walkLink(d)}" target="_blank" rel="noopener">Map&nbsp;↗</a></div>`;
+  if (d) return `<div class="door"><b>${kind}</b> ${esc(d.name)}${d.sure ? '' : ' <small>(likely)</small>'}${d.step ? ' <small>step-free</small>' : ''} <a href="${walkLink(d)}" target="_blank" rel="noopener">Map&nbsp;${ico('external')}</a></div>`;
   return `<div class="door none">${!ready ? `Checking ${kind.toLowerCase()}…` : known ? `${kind} not mapped for this path – follow the signs` : `Could not load the ${kind.toLowerCase()}s`}</div>`;
 }
 function wayStep(legs, i, ready) {
@@ -753,12 +784,12 @@ function wayStep(legs, i, ready) {
   if (l.mode === 'WALK') {
     const out = prev && STATION.includes(prev.mode), into = next && STATION.includes(next.mode), m = l.distance || 0;
     const min = Math.max(1, Math.round(l.duration / 60));
-    if (out && into) return `<li><span class="dl wk">↻</span><div><div class="st">Change to ${esc(lineName(next))}</div><small>${min} min · ${distLabel(m)}${stopName(prev.to.name) === stopName(next.from.name) ? ' · inside ' + esc(stopName(next.from.name)) : ' · to ' + esc(stopName(next.from.name))}</small></div></li>`;
+    if (out && into) return `<li><span class="dl wk">${ico('transfer')}</span><div><div class="st">Change to ${esc(lineName(next))}</div><small>${min} min · ${distLabel(m)}${stopName(prev.to.name) === stopName(next.from.name) ? ' · inside ' + esc(stopName(next.from.name)) : ' · to ' + esc(stopName(next.from.name))}</small></div></li>`;
     const target = next ? stopName(next.from.name) : goTo.name, dest = next ? next.from : goTo;
     const by = {}; (l.steps || []).forEach((s) => { if (/[a-zäöüß]{3}/i.test(s.streetName || '')) by[s.streetName] = (by[s.streetName] || 0) + s.distance; });
     const via = Object.keys(by).filter((k) => by[k] >= 30).slice(0, 3);
-    return `<li><span class="dl wk">🚶</span><div>${out ? doorLine('Exit', l, prev.to, ready) : ''}` +
-      `<div class="st">Walk to ${esc(target)}</div><small>${min} min · ${distLabel(m)}${via.length ? ' · via ' + esc(via.join(', ')) : ''} · <a href="${walkLink(dest)}" target="_blank" rel="noopener">Map&nbsp;↗</a></small>` +
+    return `<li><span class="dl wk">${ico('walk')}</span><div>${out ? doorLine('Exit', l, prev.to, ready) : ''}` +
+      `<div class="st">Walk to ${esc(target)}</div><small>${min} min · ${distLabel(m)}${via.length ? ' · via ' + esc(via.join(', ')) : ''} · <a href="${walkLink(dest)}" target="_blank" rel="noopener">Map&nbsp;${ico('external')}</a></small>` +
       `${into ? doorLine('Entrance', l, next.from, ready) : ''}</div></li>`;
   }
   const n = (l.intermediateStops || []).length + 1, track = l.from.track, group = MODES.find((m) => m.modes.includes(l.mode));
@@ -771,7 +802,7 @@ function renderWays(ways, ready) {
   const open = [...$('goList').querySelectorAll('details')].map((d) => d.open);
   $('goList').innerHTML = ways.map((w, i) => {
     const rides = w.legs.filter((l) => l.mode !== 'WALK').map(lineName);
-    return `<details class="panel c-gold way"${(open.length ? open[i] : i === 0) ? ' open' : ''}><summary><span>${rides.length ? esc(rides.join(' → ')) : 'On foot'}</span><b>${Math.round(w.duration / 60)} min</b>` +
+    return `<details class="panel c-gold way"${(open.length ? open[i] : i === 0) ? ' open' : ''}><summary><span>${rides.length ? esc(rides.join(' → ')) : 'On foot'}</span><b>${Math.round(w.duration / 60)} min</b>${ico('expand')}` +
       `<small>${rides.length ? `Leave ${clockAt(w.startTime)} · ` : ''}${rides.length ? 'arrive' : 'Arrive'} ${clockAt(w.endTime)}</small></summary><ol class="steps">${w.legs.map((l, k) => wayStep(w.legs, k, ready)).join('')}</ol></details>`;
   }).join('');
 }
@@ -805,7 +836,7 @@ function depRow(d) {
   const p = d.place, delay = d.realTime ? Math.round((new Date(p.departure) - new Date(p.scheduledDeparture)) / 60000) : 0, cx = d.cancelled || p.cancelled;
   const meta = `${clockAt(p.scheduledDeparture)}${delay > 0 ? ` <em>+${delay}</em>` : ''}${p.track ? ` · pl. ${esc(p.track)}` : ''}${d.realTime ? ' · live' : ''}`;
   return `<li class="${cx ? 'cx' : ''}"><span class="dl">${esc(lineName(d))}</span>` +
-    `<span class="dd">${esc(stopName(d.headsign))}<small>${cx ? 'Cancelled' : meta}</small></span><span class="dc">${cx ? '✕' : minsLabel(p.departure)}</span></li>`;
+    `<span class="dd">${esc(stopName(d.headsign))}<small>${cx ? 'Cancelled' : meta}</small></span>${cx ? `<span class="dc" role="img" aria-label="Cancelled">${ico('close')}</span>` : `<span class="dc">${minsLabel(p.departure)}</span>`}</li>`;
 }
 function renderNear() {
   if (!near) return;
@@ -814,7 +845,7 @@ function renderNear() {
     const doors = (g.key === 'train' || g.key === 'subway') && doorCache.get(doorKey(s));
     const door = doors && nearPos && doors.filter((d) => d.name && metres(d, s) <= 250).sort((a, b) => metres(a, nearPos) - metres(b, nearPos))[0];
     return `<div class="panel ${g.c} transit"><h3>${g.label}</h3><div class="near"><div class="near-name">${esc(stopName(s.name))}</div>` +
-      `<div class="near-meta">${distLabel(s.m)} · ~${Math.max(1, Math.round(s.m / 65))} min walk · <a href="${walkLink(door || s)}" target="_blank" rel="noopener">Directions ↗</a></div>` +
+      `<div class="near-meta">${distLabel(s.m)} · ~${Math.max(1, Math.round(s.m / 65))} min walk · <a href="${walkLink(door || s)}" target="_blank" rel="noopener">Directions&nbsp;${ico('external')}</a></div>` +
       `${door ? `<div class="door"><b>Closest entrance</b> ${esc(door.name)}</div>` : ''}</div>` +
       `<ul class="deps">${g.err ? '<li class="lbl">Departures unavailable right now.</li>' : !deps ? '<li class="lbl">Loading…</li>' : deps.length ? deps.map(depRow).join('') : '<li class="lbl">Nothing in the next 2 hours.</li>'}</ul></div>`;
   }).join('');
