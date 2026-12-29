@@ -101,7 +101,7 @@ tabs.addEventListener('pointerup', (e) => {
 tabs.addEventListener('pointercancel', () => { if (grab && grab.moving) { markTab(current); pill.to(tabBtn(current).offsetLeft); } grab = null; });
 
 /* the small title fades in exactly as the large one leaves */
-const onScroll = () => { $('topbar').style.opacity = Math.max(0, Math.min(1, (window.scrollY - 70) / 30)); };
+const onScroll = () => { $('topbar').style.opacity = Math.max(0, Math.min(1, (window.scrollY - 84) / 30)); };
 window.addEventListener('scroll', onScroll, { passive: true });
 
 /* ---------------- clocks ---------------- */

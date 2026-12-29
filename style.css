@@ -26,14 +26,16 @@ a{color:var(--blue)}
 
 /* ---------- top frame, and the title bar that appears once it has scrolled away ---------- */
 .head,.shell{max-width:620px;margin:0 auto}
-.elbow{position:relative;height:112px;background:var(--orange);border-radius:46px 0 0 0}
+.elbow{position:relative;min-height:112px;padding:22px 0 6px calc(var(--rail) + 14px);background:var(--orange);border-radius:46px 0 0 0}
 .elbow::after{content:"";position:absolute;left:var(--rail);top:16px;right:-1px;bottom:-1px;background:#000;border-top-left-radius:26px}
 .seg{position:absolute;top:0;height:16px;z-index:1;border-left:5px solid #000}
 .s1{right:0;width:16%;background:var(--lilac)}
 .s2{right:16%;width:11%;background:var(--peach)}
 .s3{right:27%;width:7%;background:var(--blue)}
-.head-in{position:absolute;left:calc(var(--rail) + 14px);right:0;top:20px;z-index:2}
-h1{margin:0;font-size:clamp(24px,8vw,38px);line-height:1;font-weight:700;letter-spacing:.03em;text-transform:uppercase;text-align:right;white-space:nowrap;color:var(--orange)}
+.head-in{position:relative;z-index:2}
+h1{margin:0;line-height:0;text-align:right}
+.logo{width:min(100%,380px);height:auto;fill:var(--tan)}
+.logo .lid{fill:var(--orange)}
 .head-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px}
 .sd{color:var(--lilac);font-size:15px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .sd b{color:var(--tan);font-weight:400}
@@ -204,6 +206,8 @@ small{display:block;font-size:.8125rem;line-height:1.35;color:var(--lilac);lette
 .tabs button:active svg{transform:scale(.88);transition-duration:.06s}
 .tabs button.active{color:#000}
 .tabs button:focus-visible{outline-offset:-4px;border-radius:12px}
+
+@media(max-width:350px){.tabs button{font-size:11.5px;letter-spacing:0;padding-right:5px}}
 
 /* Wien transit */
 .deps{list-style:none;margin:10px 0 0;padding:0}
