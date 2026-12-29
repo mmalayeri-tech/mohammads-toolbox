@@ -2,7 +2,7 @@
 
 A pocket toolbox made for the iPhone (open in Safari → Share → **Add to Home Screen**).
 
-- 🕐 **World clocks** with milliseconds — Vienna, London, New York (US East), Orlando, Tehran, Los Angeles, Mecca, Dubai, Tokyo — plus Hijri and Persian dates
+- 🕐 **World clocks** with milliseconds — Vienna, London, Orlando, Tehran, Los Angeles, Mecca, Dubai, Tokyo, Sydney — plus Hijri and Persian dates
 - 🕌 **Shia prayer times** (Jafari / Leva Institute Qum), computed on the phone, with a live countdown
 - 🧭 **Qibla compass** using the phone's magnetometer
 - 🌤 **Weather** with humidity, dew point, wind, pressure, UV, 24-hour and 7-day forecast (Open-Meteo) + link to wetter.at

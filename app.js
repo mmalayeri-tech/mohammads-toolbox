@@ -114,7 +114,6 @@ window.addEventListener('scroll', onScroll, { passive: true });
 
 /* ---------------- clocks ---------------- */
 const ZONES = [
-  { city: 'New York', note: 'US East', tz: 'America/New_York' },
   { city: 'Orlando', note: 'Florida', tz: 'America/New_York' },
   { city: 'London', note: 'UK', tz: 'Europe/London' },
   { city: 'Vienna', note: 'Austria', tz: 'Europe/Vienna' },
@@ -123,6 +122,7 @@ const ZONES = [
   { city: 'Mecca', note: 'Saudi Arabia', tz: 'Asia/Riyadh' },
   { city: 'Dubai', note: 'UAE', tz: 'Asia/Dubai' },
   { city: 'Tokyo', note: 'Japan', tz: 'Asia/Tokyo' },
+  { city: 'Sydney', note: 'Australia', tz: 'Australia/Sydney' },
 ];
 const fmtCache = {};
 function fmt(tz, opts) {

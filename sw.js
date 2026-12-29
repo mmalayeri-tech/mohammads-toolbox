@@ -1,5 +1,5 @@
 // Offline support: app shell cached, everything else network-first.
-const CACHE = 'toolbox-v27';
+const CACHE = 'toolbox-v28';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg',
   'graphics/brand/header.svg', 'graphics/prayer/compass.svg', 'graphics/prayer/kaaba.svg',
   ...['clear-night', 'cloudy-night', 'fog', 'humidity', 'mainly-clear', 'night-showers', 'overcast', 'partly-cloudy', 'precipitation', 'rain', 'showers', 'snow', 'snowflake', 'storm', 'sun', 'temperature'].map((f) => `graphics/weather/${f}.svg`),
